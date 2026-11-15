@@ -237,16 +237,20 @@ window.SKUU_LAB = window.SKUU_LAB || {};
 
   var warnedNoSolid = false;
 
-  // Where the object is drawn: a box standing on the floor, centred in the tube.
+  // The size and place of an object standing on the floor of the tube.
   // The cylinder never works out the new water level, it is TOLD the level (props.volume).
-  // But the object must look consistent with it, so its height comes from its volume:
-  // it fills objectWidthShare of the width, so it must stand 1/objectWidthShare times as
-  // tall as the rise it causes.
+  // But the object must look consistent with it. In 2D, an object with area (width x height)
+  // raises the water by area / insideWidth, so we choose the area that gives exactly the rise
+  // the volume causes. The shape: a square while it is small, and once it would be wider than
+  // objectWidthShare of the tube, that width stays fixed and it just gets taller.
+  // The sim draws loose objects (on the bench or the balance) at this SAME size, so an object
+  // never changes size when it goes into the water.
   function objectBox(lay, capacity, object) {
     var pxPerUnit = (lay.y0 - lay.y100) / capacity;
-    var w = (lay.innerRight - lay.innerLeft) * P.objectWidthShare;
-    var rise = object.volume * pxPerUnit;                      // how far the water rises, in pixels
-    var h = rise / P.objectWidthShare;
+    var insideW = lay.innerRight - lay.innerLeft;
+    var area = object.volume * pxPerUnit * insideW;            // what makes the rise exact
+    var w = Math.min(P.objectWidthShare * insideW, Math.sqrt(area));
+    var h = area / w;
     h = Math.min(h, lay.innerBottom - lay.innerTop);           // never taller than the glass
     return { x: lay.cx - w / 2, y: lay.innerBottom - h, w: w, h: h };
   }

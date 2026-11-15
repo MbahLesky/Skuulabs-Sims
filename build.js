@@ -140,7 +140,8 @@ function buildSim(slug) {
     TOKENS_JS: tokensToJs(),
     COMPONENTS_JS: joinComponents(coreFiles.concat(files)),   // core helpers first, always
     CONFIG: readSim('sim.config.js'),
-    SIM_JS: readSim('sim.js'),
+        // model.js (the science) goes before sim.js, if the sim has one
+    SIM_JS: (fs.existsSync(path.join(simDir, 'model.js')) ? readSim('model.js') + '\n' : '') + readSim('sim.js'),
     SHELL_JS: read('packages/shell/shell.js')
   });
 

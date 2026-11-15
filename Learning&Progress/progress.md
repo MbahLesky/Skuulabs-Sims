@@ -108,6 +108,26 @@ Tracking daily progress, architecture decisions, and learning milestones for the
   - Supported rendering solid objects on the pan via `solidObject.draw`.
 - [x] Added balance color tokens (`balanceBody`, `balancePan`, `balanceScreen`, `balanceDigits`) and `fontMono` in `tokens.js`.
 
+---
+
+## Day 09 — Sun, Nov 15, 2026 *(Today)*
+**Focus:** Density Simulation Engine, Physics Model & Unit Test Suite
+
+- [x] Built the Density physics calculation engine (`simulations/physics/density/model.js`):
+  - Pure calculation functions for mass ($m = \rho \cdot V$), density ($\rho = m / V$), water displacement, and overflow detection.
+  - Handled Custom material constraints enforcing density $\ge 1.1\text{ g/cm}^3$ so objects always sink.
+  - Supports dual environments: CommonJS export for Node testing and `window.SKUU_MODEL` for browsers.
+- [x] Created unit test suite (`tests/model.test.js`):
+  - 17 automated tests covering physics formulas, boundaries, Custom mass limits, and layout integration across 100,000+ canvas geometries.
+  - Fixed test runner mock environment so browser-based lab components load cleanly under Node.
+- [x] Implemented the full interactive Density simulation (`simulations/physics/density/sim.js`):
+  - Arranged complete scene: bench, mass balance, cylinder, and object transitions across positions (bench, balance, cylinder).
+  - Wired interactive controls: material selector, volume slider, starting water level slider, and custom mass slider.
+  - Added real-time calculation breakdown card ($m$, $V$, $\rho$) and bilingual localization (EN/FR).
+- [x] Added control panel UI styles in `shell.css` and bench surface tokens in `tokens.js`.
+- [x] Bundled and verified the self-contained standalone simulation in `dist/density.html`.
+
+
 
 
 

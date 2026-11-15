@@ -31,6 +31,8 @@
   --a-balancePan: #B4BECA;
   --a-balanceScreen: #1B2430;
   --a-balanceDigits: #7CF2B8;
+  --a-benchTop: #E6D8BF;
+  --a-benchFront: #CDB992;
   --i-text: #1F2937;
   --i-textMuted: #5B6573;
   --i-surface: #FFFFFF;
@@ -285,7 +287,7 @@ dd {
         </section>
     </main>
 
-    <script>window.SKUU_TOKENS = {"apparatus":{"glass":"#D6EFFF","glassHighlight":"#FFFFFF","glassOutline":"#3B4A5A","water":"#A5DAFF","waterDeep":"#5FADED","solidFace":"#B8C2CC","solidSide":"#8D99A5","shadow":"rgba(15, 23, 42, 0.18)","outlineWidth":"2px","shadowFade":"rgba(15, 23, 42, 0)","glassHighlightFade":"rgba(255, 255, 255, 0)","solidAluminiumFace":"#D5DCE4","solidAluminiumSide":"#A9B4C0","solidIronFace":"#556270","solidIronSide":"#37424F","solidCopperFace":"#D9823B","solidCopperSide":"#A85C23","solidGlassFace":"#B7E0DC","solidGlassSide":"#8CC6C0","balanceBody":"#CBD3DC","balanceBodySide":"#9CA8B6","balancePan":"#B4BECA","balanceScreen":"#1B2430","balanceDigits":"#7CF2B8"},"interface":{"text":"#1F2937","textMuted":"#5B6573","surface":"#FFFFFF","background":"#F4F6F8","border":"#D5DCE3","accent":"#0F766E","onAccent":"#FFFFFF","focus":"#1D4ED8","radius":"8px","fontStack":"system-ui, -apple-system, \"Segoe UI\", Roboto, sans-serif","fontMono":"ui-monospace, SFMono-Regular, Menlo, Consolas, \"Liberation Mono\", monospace"},"motion":{"fast":"120ms","normal":"240ms"}};</script>
+    <script>window.SKUU_TOKENS = {"apparatus":{"glass":"#D6EFFF","glassHighlight":"#FFFFFF","glassOutline":"#3B4A5A","water":"#A5DAFF","waterDeep":"#5FADED","solidFace":"#B8C2CC","solidSide":"#8D99A5","shadow":"rgba(15, 23, 42, 0.18)","outlineWidth":"2px","shadowFade":"rgba(15, 23, 42, 0)","glassHighlightFade":"rgba(255, 255, 255, 0)","solidAluminiumFace":"#D5DCE4","solidAluminiumSide":"#A9B4C0","solidIronFace":"#556270","solidIronSide":"#37424F","solidCopperFace":"#D9823B","solidCopperSide":"#A85C23","solidGlassFace":"#B7E0DC","solidGlassSide":"#8CC6C0","balanceBody":"#CBD3DC","balanceBodySide":"#9CA8B6","balancePan":"#B4BECA","balanceScreen":"#1B2430","balanceDigits":"#7CF2B8","benchTop":"#E6D8BF","benchFront":"#CDB992"},"interface":{"text":"#1F2937","textMuted":"#5B6573","surface":"#FFFFFF","background":"#F4F6F8","border":"#D5DCE3","accent":"#0F766E","onAccent":"#FFFFFF","focus":"#1D4ED8","radius":"8px","fontStack":"system-ui, -apple-system, \"Segoe UI\", Roboto, sans-serif","fontMono":"ui-monospace, SFMono-Regular, Menlo, Consolas, \"Liberation Mono\", monospace"},"motion":{"fast":"120ms","normal":"240ms"}};</script>
     <script>// ----- component: core/shapes.js -----
 /*
  * SHARED DRAWING HELPERS
@@ -576,16 +578,20 @@ window.SKUU_LAB = window.SKUU_LAB || {};
 
   var warnedNoSolid = false;
 
-  // Where the object is drawn: a box standing on the floor, centred in the tube.
+  // The size and place of an object standing on the floor of the tube.
   // The cylinder never works out the new water level, it is TOLD the level (props.volume).
-  // But the object must look consistent with it, so its height comes from its volume:
-  // it fills objectWidthShare of the width, so it must stand 1/objectWidthShare times as
-  // tall as the rise it causes.
+  // But the object must look consistent with it. In 2D, an object with area (width x height)
+  // raises the water by area / insideWidth, so we choose the area that gives exactly the rise
+  // the volume causes. The shape: a square while it is small, and once it would be wider than
+  // objectWidthShare of the tube, that width stays fixed and it just gets taller.
+  // The sim draws loose objects (on the bench or the balance) at this SAME size, so an object
+  // never changes size when it goes into the water.
   function objectBox(lay, capacity, object) {
     var pxPerUnit = (lay.y0 - lay.y100) / capacity;
-    var w = (lay.innerRight - lay.innerLeft) * P.objectWidthShare;
-    var rise = object.volume * pxPerUnit;                      // how far the water rises, in pixels
-    var h = rise / P.objectWidthShare;
+    var insideW = lay.innerRight - lay.innerLeft;
+    var area = object.volume * pxPerUnit * insideW;            // what makes the rise exact
+    var w = Math.min(P.objectWidthShare * insideW, Math.sqrt(area));
+    var h = area / w;
     h = Math.min(h, lay.innerBottom - lay.innerTop);           // never taller than the glass
     return { x: lay.cx - w / 2, y: lay.innerBottom - h, w: w, h: h };
   }

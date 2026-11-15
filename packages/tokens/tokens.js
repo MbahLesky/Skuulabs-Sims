@@ -28,6 +28,8 @@ module.exports = {
     balancePan:      '#B4BECA',
     balanceScreen:   '#1B2430',
     balanceDigits:   '#7CF2B8',
+    benchTop:   '#E6D8BF',
+    benchFront: '#CDB992',
   },
 
   interface: {

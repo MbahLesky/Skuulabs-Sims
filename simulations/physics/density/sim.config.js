@@ -1,19 +1,26 @@
 // Config for the Density sim. shell.js reads it through window.SKUU_CONFIG.
 // The id must match the folder name (the slug).
 window.SKUU_CONFIG = {
-    id: "density",
-    "title": {
-        "en": "Density",
-        "fr": "Masse Volumique",
+    id: 'density',
+    title: {
+        en: 'Density',
+        fr: 'Masse volumique'
     },
-    "subject": {
-        "en": "Physics",
-        "fr": "Physique"
+    subject: {
+        en: 'Physics',
+        fr: 'Physique'
     },
-    "description": {
-        "en": "This simulation allows you to explore the concept of density by manipulating the mass and volume of different objects.",
-        "fr": "Cette simulation vous permet d'explorer le concept de densité en manipulant la masse et le volume de différents objets."
+    description: {
+        en: 'Explore density by measuring the mass and volume of different objects.',
+        fr: 'Explorez la masse volumique en mesurant la masse et le volume de différents objets.'
     },
-    "components": [],
-    "version": "1.0.0",
-}
+    version: '1.0.0',
+    // The build includes only these (plus everything in core). Water and the solid object are
+    // listed because the cylinder and the balance call them.
+    components: [
+        'glassware/graduated-cylinder',
+        'materials/water',
+        'materials/solid-object',
+        'measurement/mass-balance'
+    ]
+};

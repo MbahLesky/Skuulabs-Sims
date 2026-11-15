@@ -204,19 +204,35 @@ canvas {
    The min-width stops this rule from fighting the 860px rule above, which already
    handles narrow screens. */
 @media (max-height: 520px) and (min-width: 861px) {
-  /* Release the one-screen lock: the page grows with its content and can scroll */
-  .app { height: auto; min-height: 100dvh; overflow: visible; }
 
-  /* Only the page scrolls, not the panel too, because two scroll areas are awkward on touch */
-  .panel { overflow: visible; }
+    /* Release the one-screen lock: the page grows with its content and can scroll */
+    .app {
+        height: auto;
+        min-height: 100dvh;
+        overflow: visible;
+    }
 
-  /* A percentage height has nothing to measure now that the page height is automatic,
+    /* Only the page scrolls, not the panel too, because two scroll areas are awkward on touch */
+    .panel {
+        overflow: visible;
+    }
+
+    /* A percentage height has nothing to measure now that the page height is automatic,
      so give the canvas a fixed height that is still usable */
-  .stage { padding: 8px; }
-  .canvas-wrap { height: 360px; }
+    .stage {
+        padding: 8px;
+    }
 
-  /* Win back a little vertical space from the header and footer */
-  .top, .foot { padding-top: 4px; padding-bottom: 4px; }
+    .canvas-wrap {
+        height: 360px;
+    }
+
+    /* Win back a little vertical space from the header and footer */
+    .top,
+    .foot {
+        padding-top: 4px;
+        padding-bottom: 4px;
+    }
 }
 
 /* Respect people who ask their device for less motion */
@@ -225,4 +241,106 @@ canvas {
         transition: none !important;
         animation: none !important;
     }
+}
+
+
+/* ---------- Controls that sims build inside the panel ---------- */
+.group {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+}
+
+.group-title {
+    margin: 0;
+    font-size: 0.85rem;
+    font-weight: 600;
+    color: var(--i-textMuted);
+}
+
+.btn-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+}
+
+.btn-row .btn {
+    flex: 1 1 auto;
+    padding: 0 10px;
+}
+
+.btn[aria-pressed="true"] {
+    background: var(--i-accent);
+    color: var(--i-onAccent);
+    border-color: var(--i-accent);
+}
+
+.message {
+    min-height: 1.4em;
+    margin: 0;
+    font-size: 0.9rem;
+}
+
+
+/* Sliders, the checkbox and the calculation box */
+.slider-label {
+    display: flex;
+    justify-content: space-between;
+    gap: 8px;
+    font-size: 0.9rem;
+    font-weight: 600;
+}
+
+.slider-label .val {
+    font-weight: 400;
+    color: var(--i-textMuted);
+    font-variant-numeric: tabular-nums;
+}
+
+input[type="range"].slider {
+    width: 100%;
+    min-height: 44px;
+    margin: 0;
+    accent-color: var(--i-accent);
+    cursor: pointer;
+}
+
+input[type="range"].slider:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+}
+
+.check {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    min-height: 44px;
+    font-size: 0.95rem;
+    font-weight: 600;
+    cursor: pointer;
+}
+
+.check input {
+    width: 22px;
+    height: 22px;
+    margin: 0;
+    accent-color: var(--i-accent);
+}
+
+.calc {
+    margin: 0;
+    padding: 10px 12px;
+    background: var(--i-background);
+    border: 1px solid var(--i-border);
+    border-radius: var(--i-radius);
+    font-family: var(--i-fontMono);
+    font-size: 0.85rem;
+}
+
+.calc p {
+    margin: 2px 0;
+}
+
+.calc[hidden] {
+    display: none;
 }

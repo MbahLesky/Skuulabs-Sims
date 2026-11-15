@@ -34,6 +34,8 @@
   --a-balancePan: #B4BECA;
   --a-balanceScreen: #1B2430;
   --a-balanceDigits: #7CF2B8;
+  --a-benchTop: #E6D8BF;
+  --a-benchFront: #CDB992;
   --i-text: #1F2937;
   --i-textMuted: #5B6573;
   --i-surface: #FFFFFF;
@@ -254,19 +256,35 @@ canvas {
    The min-width stops this rule from fighting the 860px rule above, which already
    handles narrow screens. */
 @media (max-height: 520px) and (min-width: 861px) {
-  /* Release the one-screen lock: the page grows with its content and can scroll */
-  .app { height: auto; min-height: 100dvh; overflow: visible; }
 
-  /* Only the page scrolls, not the panel too, because two scroll areas are awkward on touch */
-  .panel { overflow: visible; }
+    /* Release the one-screen lock: the page grows with its content and can scroll */
+    .app {
+        height: auto;
+        min-height: 100dvh;
+        overflow: visible;
+    }
 
-  /* A percentage height has nothing to measure now that the page height is automatic,
+    /* Only the page scrolls, not the panel too, because two scroll areas are awkward on touch */
+    .panel {
+        overflow: visible;
+    }
+
+    /* A percentage height has nothing to measure now that the page height is automatic,
      so give the canvas a fixed height that is still usable */
-  .stage { padding: 8px; }
-  .canvas-wrap { height: 360px; }
+    .stage {
+        padding: 8px;
+    }
 
-  /* Win back a little vertical space from the header and footer */
-  .top, .foot { padding-top: 4px; padding-bottom: 4px; }
+    .canvas-wrap {
+        height: 360px;
+    }
+
+    /* Win back a little vertical space from the header and footer */
+    .top,
+    .foot {
+        padding-top: 4px;
+        padding-bottom: 4px;
+    }
 }
 
 /* Respect people who ask their device for less motion */
@@ -275,6 +293,108 @@ canvas {
         transition: none !important;
         animation: none !important;
     }
+}
+
+
+/* ---------- Controls that sims build inside the panel ---------- */
+.group {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+}
+
+.group-title {
+    margin: 0;
+    font-size: 0.85rem;
+    font-weight: 600;
+    color: var(--i-textMuted);
+}
+
+.btn-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+}
+
+.btn-row .btn {
+    flex: 1 1 auto;
+    padding: 0 10px;
+}
+
+.btn[aria-pressed="true"] {
+    background: var(--i-accent);
+    color: var(--i-onAccent);
+    border-color: var(--i-accent);
+}
+
+.message {
+    min-height: 1.4em;
+    margin: 0;
+    font-size: 0.9rem;
+}
+
+
+/* Sliders, the checkbox and the calculation box */
+.slider-label {
+    display: flex;
+    justify-content: space-between;
+    gap: 8px;
+    font-size: 0.9rem;
+    font-weight: 600;
+}
+
+.slider-label .val {
+    font-weight: 400;
+    color: var(--i-textMuted);
+    font-variant-numeric: tabular-nums;
+}
+
+input[type="range"].slider {
+    width: 100%;
+    min-height: 44px;
+    margin: 0;
+    accent-color: var(--i-accent);
+    cursor: pointer;
+}
+
+input[type="range"].slider:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+}
+
+.check {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    min-height: 44px;
+    font-size: 0.95rem;
+    font-weight: 600;
+    cursor: pointer;
+}
+
+.check input {
+    width: 22px;
+    height: 22px;
+    margin: 0;
+    accent-color: var(--i-accent);
+}
+
+.calc {
+    margin: 0;
+    padding: 10px 12px;
+    background: var(--i-background);
+    border: 1px solid var(--i-border);
+    border-radius: var(--i-radius);
+    font-family: var(--i-fontMono);
+    font-size: 0.85rem;
+}
+
+.calc p {
+    margin: 2px 0;
+}
+
+.calc[hidden] {
+    display: none;
 }
     </style>
 </head>
@@ -311,7 +431,7 @@ canvas {
         <footer class="foot"><span data-i18n="footer"></span></footer>
     </div>
 
-    <script>window.SKUU_TOKENS = {"apparatus":{"glass":"#D6EFFF","glassHighlight":"#FFFFFF","glassOutline":"#3B4A5A","water":"#A5DAFF","waterDeep":"#5FADED","solidFace":"#B8C2CC","solidSide":"#8D99A5","shadow":"rgba(15, 23, 42, 0.18)","outlineWidth":"2px","shadowFade":"rgba(15, 23, 42, 0)","glassHighlightFade":"rgba(255, 255, 255, 0)","solidAluminiumFace":"#D5DCE4","solidAluminiumSide":"#A9B4C0","solidIronFace":"#556270","solidIronSide":"#37424F","solidCopperFace":"#D9823B","solidCopperSide":"#A85C23","solidGlassFace":"#B7E0DC","solidGlassSide":"#8CC6C0","balanceBody":"#CBD3DC","balanceBodySide":"#9CA8B6","balancePan":"#B4BECA","balanceScreen":"#1B2430","balanceDigits":"#7CF2B8"},"interface":{"text":"#1F2937","textMuted":"#5B6573","surface":"#FFFFFF","background":"#F4F6F8","border":"#D5DCE3","accent":"#0F766E","onAccent":"#FFFFFF","focus":"#1D4ED8","radius":"8px","fontStack":"system-ui, -apple-system, \"Segoe UI\", Roboto, sans-serif","fontMono":"ui-monospace, SFMono-Regular, Menlo, Consolas, \"Liberation Mono\", monospace"},"motion":{"fast":"120ms","normal":"240ms"}};</script>
+    <script>window.SKUU_TOKENS = {"apparatus":{"glass":"#D6EFFF","glassHighlight":"#FFFFFF","glassOutline":"#3B4A5A","water":"#A5DAFF","waterDeep":"#5FADED","solidFace":"#B8C2CC","solidSide":"#8D99A5","shadow":"rgba(15, 23, 42, 0.18)","outlineWidth":"2px","shadowFade":"rgba(15, 23, 42, 0)","glassHighlightFade":"rgba(255, 255, 255, 0)","solidAluminiumFace":"#D5DCE4","solidAluminiumSide":"#A9B4C0","solidIronFace":"#556270","solidIronSide":"#37424F","solidCopperFace":"#D9823B","solidCopperSide":"#A85C23","solidGlassFace":"#B7E0DC","solidGlassSide":"#8CC6C0","balanceBody":"#CBD3DC","balanceBodySide":"#9CA8B6","balancePan":"#B4BECA","balanceScreen":"#1B2430","balanceDigits":"#7CF2B8","benchTop":"#E6D8BF","benchFront":"#CDB992"},"interface":{"text":"#1F2937","textMuted":"#5B6573","surface":"#FFFFFF","background":"#F4F6F8","border":"#D5DCE3","accent":"#0F766E","onAccent":"#FFFFFF","focus":"#1D4ED8","radius":"8px","fontStack":"system-ui, -apple-system, \"Segoe UI\", Roboto, sans-serif","fontMono":"ui-monospace, SFMono-Regular, Menlo, Consolas, \"Liberation Mono\", monospace"},"motion":{"fast":"120ms","normal":"240ms"}};</script>
     <script>// ----- component: core/shapes.js -----
 /*
  * SHARED DRAWING HELPERS
@@ -361,47 +481,1430 @@ window.SKUU_LAB = window.SKUU_LAB || {};
         roundedRect: roundedRect,
         softShadow: softShadow
     };
+})();
+// ----- component: glassware/graduated-cylinder.js -----
+/*
+ * GRADUATED CYLINDER: contract
+ *
+ * Inputs (props):
+ *   volume    water volume in cm3 (default 0)
+ *   capacity  cylinder capacity in cm3 (default 100)
+ *   (meniscus and zoom arrive in a later stage)
+ *  *   object    optional: { material, volume }, a solid standing in the water. The cylinder is
+ *             TOLD the new water level in `volume`, it never works it out.
+ *
+ * What it does:
+ *   - draws the glass and the scale inside the box it is given
+ *   - measures: yForVolume() turns a volume into a Y position, so the water, the
+ *     objects and the scale all line up exactly
+ *   - draws in TWO passes: drawGlassBack (tint), then whatever sits inside (water, objects),
+ *     then drawGlassFront (outline). That order is what makes water look like it is inside the glass.
+ *
+ * What it does NOT do:
+ *   - no physics. It never decides whether water overflows. It only turns numbers into pixels.
+ *   - no fixed pixel sizes. Everything is a proportion of the box, so it works in any shape.
+ */
+window.SKUU_LAB = window.SKUU_LAB || {};
+
+(function () {
+  // Debug marks (0 mark, capacity mark, volume line). Turn on while checking the numbers.
+  var DEBUG = false;
+
+  var DEFAULT_CAPACITY = 100;
+  var GLASS_ALPHA = 0.55;   // how see-through the glass tint is
+
+  // Stage 4: the scale
+  var SCALE = {
+    minorLen: 0.25,        // tick lengths, as shares of the tube width
+    midLen: 0.40,
+    majorLen: 0.55,
+    minorWidth: 0.5,       // line widths, as shares of the outline width token
+    majorWidth: 0.75,
+    minTickGap: 4,        // never draw ticks closer than this many pixels
+    fontOfH: 0.06,         // number size as a share of H...
+    minFont: 9,            // ...but never smaller than this (unreadable)...
+    maxFont: 14,           // ...or bigger than this
+    labelGapOfFont: 1.5,   // numbers must be at least this many font heights apart
+    labelGapOfTube: 0.08,  // gap between the glass and the numbers, as a share of the tube width...
+    labelGapMin: 5         // ...but never less than this many pixels
+  };
+
+  // Every proportion in one place. W = box width, H = box height.
+  // Keep the tube and centre values you tuned in stage 2 if they differ from these.
+  var P = {
+    tubeWidthOfH: 0.50,     // tube width as a share of H...
+    tubeWidthOfW: 0.40,     // ...but never more than this share of W (the smaller one wins)
+    centreOfW: 0.33,        // tube centre, measured from the left of the box
+    baseWidthOfTube: 1.5,   // base width as a multiple of the tube width
+    baseHeightOfH: 0.05,    // base height
+    shadowRoomOfH: 0.03,    // empty space under the base, for the shadow
+    topOfH: 0.02,           // top of the tube, below the top of the box
+    capacityMarkOfH: 0.10,  // the capacity mark, below the top of the box (leaves headroom)
+    wallOfTube: 0.03,       // glass wall thickness as a share of the tube width
+    // Stage 3 (shares of the tube width unless stated)
+    lipOverhang: 0.10,      // how far the rim sticks out on each side
+    lipHeight: 0.12,        // height of the rim
+    innerCorner: 0.08,      // radius of the rounded bottom corners inside the tube
+    baseCorner: 0.35,        // base corner radius, as a share of the base HEIGHT
+    // Stage 5
+    shadowWidthOfBase: 0.58, // half-width of the shadow, as a share of the base width
+    highlightWidth: 0.12,    // highlight strip width, as a share of the tube width
+    highlightInset: 0.12,    // gap between the left wall and the highlight (same share)
+    highlightTop: 0.04,      // start of the highlight, below the rim (share of the glass height)
+    highlightBottom: 0.06,    // end of the highlight, above the floor (share of the glass height)
+    // Stage 6
+    objectWidthShare: 0.8    // how much of the inside width an object fills
+  };
+
+  // ---------- Layout: all positions, calculated from the box. Pure maths, no drawing. ----------
+  function layout(box) {
+    var tubeW = Math.min(P.tubeWidthOfH * box.h, P.tubeWidthOfW * box.w);
+    var cx = box.x + P.centreOfW * box.w;
+    var wall = P.wallOfTube * tubeW;
+    var baseW = tubeW * P.baseWidthOfTube;
+    var baseH = P.baseHeightOfH * box.h;
+    var baseBottom = box.y + box.h - P.shadowRoomOfH * box.h;
+    var baseTop = baseBottom - baseH;
+    var tubeTop = box.y + P.topOfH * box.h;
+    var overhang = P.lipOverhang * tubeW;
+    var lipH = P.lipHeight * tubeW;
+    var tubeLeft = cx - tubeW / 2;
+    var tubeRight = cx + tubeW / 2;
+    var y0 = baseTop - wall;                       // the 0 mark: just above the glass floor
+
+    return {
+      cx: cx,
+      tubeW: tubeW,
+      wall: wall,
+      tubeLeft: tubeLeft,
+      tubeRight: tubeRight,
+      tubeTop: tubeTop,
+      tubeBottom: baseTop,                          // the tube sits on the base
+      lipLeft: tubeLeft - overhang,
+      lipRight: tubeRight + overhang,
+      lipTop: tubeTop,
+      lipBottom: tubeTop + lipH,
+      overhang: overhang,
+      baseLeft: cx - baseW / 2,
+      baseRight: cx + baseW / 2,
+      baseTop: baseTop,
+      baseBottom: baseBottom,
+      baseCorner: P.baseCorner * baseH,
+      // The empty space inside the glass (where the water goes)
+      innerLeft: tubeLeft + wall,
+      innerRight: tubeRight - wall,
+      innerTop: tubeTop,
+      innerBottom: y0,
+      innerCorner: P.innerCorner * tubeW,
+      boxLeft: box.x,                               // the edges of the box we were given
+      boxBottom: box.y + box.h,
+      y0: y0,
+      y100: box.y + P.capacityMarkOfH * box.h       // the capacity mark
+    };
+  }
+
+  // Volume to Y. Y grows DOWNWARD on a canvas, so a bigger volume means a smaller Y.
+  // No clamping on purpose: this only converts, the caller decides what is allowed.
+  function yForVolume(lay, volume, capacity) {
+    return lay.y0 - (volume / capacity) * (lay.y0 - lay.y100);
+  }
+
+  // ---------- Path helpers: they build a path, they do not fill or stroke it ----------
+
+  // Walks through a list of corner points, rounding each corner by its own radius r.
+  // arcTo(corner, midpoint of the next edge, r) draws a rounded corner at the first point.
+  function roundedPolygon(ctx, pts) {
+    var n = pts.length;
+    function mid(a, b) { return { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 }; }
+    var start = mid(pts[n - 1], pts[0]);
+    ctx.moveTo(start.x, start.y);
+    for (var i = 0; i < n; i++) {
+      var p = pts[i];
+      var m = mid(p, pts[(i + 1) % n]);
+      ctx.arcTo(p.x, p.y, m.x, m.y, p.r);
+    }
+    ctx.closePath();
+  }
+
+  // The whole glass outline as ONE shape: lip, tube and base together, so the tint is
+  // even (no darker band where shapes overlap) and the outline has no lines inside it.
+  function silhouettePath(ctx, lay) {
+    var rl = Math.min(lay.lipBottom - lay.lipTop, lay.overhang) * 0.4;   // small lip corners
+    var rb = lay.baseCorner;
+    roundedPolygon(ctx, [
+      { x: lay.lipLeft, y: lay.lipTop, r: rl },
+      { x: lay.lipRight, y: lay.lipTop, r: rl },
+      { x: lay.lipRight, y: lay.lipBottom, r: rl },
+      { x: lay.tubeRight, y: lay.lipBottom, r: 0 },
+      { x: lay.tubeRight, y: lay.baseTop, r: 0 },
+      { x: lay.baseRight, y: lay.baseTop, r: rb },
+      { x: lay.baseRight, y: lay.baseBottom, r: rb },
+      { x: lay.baseLeft, y: lay.baseBottom, r: rb },
+      { x: lay.baseLeft, y: lay.baseTop, r: rb },
+      { x: lay.tubeLeft, y: lay.baseTop, r: 0 },
+      { x: lay.tubeLeft, y: lay.lipBottom, r: 0 },
+      { x: lay.lipLeft, y: lay.lipBottom, r: rl }
+    ]);
+  }
+
+  // The empty space inside the glass, with rounded bottom corners.
+  // The water component clips itself to this shape so liquid never leaks through the glass.
+  function cavityPath(ctx, lay) {
+    var r = lay.innerCorner;
+    ctx.moveTo(lay.innerLeft, lay.innerTop);
+    ctx.lineTo(lay.innerRight, lay.innerTop);
+    ctx.lineTo(lay.innerRight, lay.innerBottom - r);
+    ctx.arcTo(lay.innerRight, lay.innerBottom, lay.innerRight - r, lay.innerBottom, r);
+    ctx.lineTo(lay.innerLeft + r, lay.innerBottom);
+    ctx.arcTo(lay.innerLeft, lay.innerBottom, lay.innerLeft, lay.innerBottom - r, r);
+    ctx.closePath();
+  }
+
+  // ---------- Drawing ----------
+
+  // Back pass: the shadow, then the see-through tint. Drawn BEFORE the water.
+  function drawGlassBack(ctx, box) {
+    var t = window.SKUU_TOKENS.apparatus;
+    var lay = layout(box);
+    drawShadow(ctx, lay);                         // the shadow goes first, the glass sits on it
+    ctx.save();
+    ctx.globalAlpha = GLASS_ALPHA;
+    ctx.fillStyle = t.glass;
+    ctx.beginPath();
+    silhouettePath(ctx, lay);
+    ctx.fill();
+    ctx.restore();
+  }
+
+  // Front pass: the outline, then the highlight. Drawn AFTER the water,
+  // so the water looks like it is inside the glass.
+  function drawGlassFront(ctx, box) {
+    var t = window.SKUU_TOKENS.apparatus;
+    var lay = layout(box);
+    ctx.save();
+    ctx.strokeStyle = t.glassOutline;
+    ctx.lineWidth = parseFloat(t.outlineWidth);   // the token is text like '2px', so convert it
+    ctx.lineJoin = 'round';
+    ctx.beginPath();
+    silhouettePath(ctx, lay);
+    ctx.stroke();
+    ctx.restore();
+    drawHighlight(ctx, lay);                      // over the water, so it looks like light on glass
+  }
+
+  // ---------- Water ----------
+
+  var warnedNoWater = false;
+
+  // Asks the shared water component to fill the cylinder. The cylinder only works out WHERE
+  // the surface is (yForVolume) and hands over its inside shape. The look comes from water.js.
+  function drawWater(ctx, box, props) {
+    var water = window.SKUU_LAB.water;
+    if (!water) {
+      if (!warnedNoWater) {
+        console.warn('graduated-cylinder: materials/water is not loaded. Add it to the sim components list.');
+        warnedNoWater = true;
+      }
+      return;
+    }
+    var lay = layout(box);
+    var capacity = props.capacity || DEFAULT_CAPACITY;
+    water.fill(ctx, {
+      clip: function (c) { cavityPath(c, lay); },
+      left: lay.innerLeft,
+      right: lay.innerRight,
+      surfaceY: yForVolume(lay, props.volume || 0, capacity),
+      bottomY: lay.innerBottom
+    });
+  }
+
+  // ---------- Object in the water ----------
+
+  var warnedNoSolid = false;
+
+  // The size and place of an object standing on the floor of the tube.
+  // The cylinder never works out the new water level, it is TOLD the level (props.volume).
+  // But the object must look consistent with it. In 2D, an object with area (width x height)
+  // raises the water by area / insideWidth, so we choose the area that gives exactly the rise
+  // the volume causes. The shape: a square while it is small, and once it would be wider than
+  // objectWidthShare of the tube, that width stays fixed and it just gets taller.
+  // The sim draws loose objects (on the bench or the balance) at this SAME size, so an object
+  // never changes size when it goes into the water.
+  function objectBox(lay, capacity, object) {
+    var pxPerUnit = (lay.y0 - lay.y100) / capacity;
+    var insideW = lay.innerRight - lay.innerLeft;
+    var area = object.volume * pxPerUnit * insideW;            // what makes the rise exact
+    var w = Math.min(P.objectWidthShare * insideW, Math.sqrt(area));
+    var h = area / w;
+    h = Math.min(h, lay.innerBottom - lay.innerTop);           // never taller than the glass
+    return { x: lay.cx - w / 2, y: lay.innerBottom - h, w: w, h: h };
+  }
+
+  // Draws the object, then a light layer of water over it, so the part under the surface
+  // looks underwater and the part above the surface stays clear.
+  function drawObject(ctx, box, props) {
+    if (!props.object) return;
+    var solid = window.SKUU_LAB.solidObject;
+    if (!solid) {
+      if (!warnedNoSolid) {
+        console.warn('graduated-cylinder: materials/solid-object is not loaded. Add it to the sim components list.');
+        warnedNoSolid = true;
+      }
+      return;
+    }
+
+    var lay = layout(box);
+    var capacity = props.capacity || DEFAULT_CAPACITY;
+    var ob = objectBox(lay, capacity, props.object);
+    if (!(ob.h >= 1)) return;                                  // too small to draw (also catches NaN)
+
+    ctx.save();
+    ctx.beginPath();
+    cavityPath(ctx, lay);
+    ctx.clip();                                                // nothing below can leave the glass
+
+    solid.draw(ctx, ob, { material: props.object.material });
+
+    // The underwater tint: the same water, very see-through, clipped to the object's box.
+    // water.fill clips again, inside our clip, so both limits apply.
+    var water = window.SKUU_LAB.water;
+    if (water) {
+      water.fill(ctx, {
+        clip: function (c) { c.rect(ob.x, ob.y, ob.w, ob.h); },
+        left: ob.x,
+        right: ob.x + ob.w,
+        surfaceY: yForVolume(lay, props.volume || 0, capacity),
+        bottomY: lay.innerBottom,
+        alpha: 0.35,
+        surfaceLine: false
+      });
+    }
+    ctx.restore();
+  }
+
+  // ---------- The scale: ticks and numbers ----------
+
+  // Returns the first step in the list that leaves at least minGap pixels between marks,
+  // or null if none does. If an accept function is given, steps it rejects are skipped.
+  function pickStep(candidates, pxPerUnit, minGap, accept) {
+    for (var i = 0; i < candidates.length; i++) {
+      if (accept && !accept(candidates[i])) continue;
+      if (candidates[i] * pxPerUnit >= minGap) return candidates[i];
+    }
+    return null;
+  }
+
+  // Drawn LAST, so the ticks sit on top of the water. Every tick position comes from yForVolume.
+  // Drawn LAST, so the ticks sit on top of the water. Every tick position comes from yForVolume.
+  function drawScale(ctx, box, props) {
+    var t = window.SKUU_TOKENS;
+    var lay = layout(box);
+    var capacity = Math.floor(props.capacity || DEFAULT_CAPACITY);
+    var pxPerUnit = (lay.y0 - lay.y100) / capacity;   // how many pixels one cm3 takes
+
+    // Big box: a tick every 1. Smaller box: every 5 or 10. Never closer than minTickGap.
+    var tickStep = pickStep([1, 5, 10], pxPerUnit, SCALE.minTickGap) || 10;
+
+    // Number size, then how often we can afford a number without overlap.
+    // If no step fits, labelStep is null and the numbers are hidden (ticks stay).
+    var font = Math.max(SCALE.minFont, Math.min(SCALE.maxFont, SCALE.fontOfH * box.h));
+    // Prefer a step that divides the capacity, so the top mark always gets its number.
+    var labelGap = SCALE.labelGapOfFont * font;
+    var labelStep =
+      pickStep([10, 20, 50, 100], pxPerUnit, labelGap, function (s) { return capacity % s === 0; }) ||
+      pickStep([10, 20, 50, 100], pxPerUnit, labelGap);
+
+    var outline = parseFloat(t.apparatus.outlineWidth);
+    // Numbers start past the rim AND the base, whichever sticks out further
+    var numberGap = Math.max(SCALE.labelGapMin, SCALE.labelGapOfTube * lay.tubeW);
+    var labelX = Math.max(lay.lipRight, lay.baseRight) + numberGap;
+    var room = box.x + box.w - labelX;                // space available for the numbers
+
+    ctx.save();
+    ctx.strokeStyle = t.apparatus.glassOutline;
+    ctx.fillStyle = t.interface.text;
+    ctx.font = font + 'px ' + t.interface.fontStack;
+    ctx.textAlign = 'left';
+    ctx.textBaseline = 'middle';
+
+    // Tick hierarchy: numbered ticks are the longest, then a middle level, then the rest.
+    // The levels come from the steps chosen above, so the scale looks right at any size.
+    var majorStep = labelStep || 10;
+    var midStep = null;
+    [50, 20, 10, 5].forEach(function (c) {
+      if (midStep === null && c < majorStep && majorStep % c === 0 && c % tickStep === 0) midStep = c;
+    });
+
+    var topLabelY = null;                             // where the highest number was drawn
+
+    for (var v = 0; v <= capacity; v++) {
+      if (v % tickStep !== 0) continue;               // skip volumes that get no tick
+
+      var y = yForVolume(lay, v, capacity);
+      // % is the remainder: 20 % 10 is 0, so 20 is a multiple of 10
+      var level = (v % majorStep === 0) ? 2 : (midStep && v % midStep === 0) ? 1 : 0;
+      var len = [SCALE.minorLen, SCALE.midLen, SCALE.majorLen][level] * lay.tubeW;
+
+      // Ticks start at the inside of the right wall and point inward
+      ctx.lineWidth = outline * (level === 2 ? SCALE.majorWidth : SCALE.minorWidth);
+      ctx.beginPath();
+      ctx.moveTo(lay.innerRight - len, y);
+      ctx.lineTo(lay.innerRight, y);
+      ctx.stroke();
+
+      // A number on every labelStep, if it fits in the space to the right
+      if (labelStep && v % labelStep === 0) {
+        var text = String(v);
+        if (ctx.measureText(text).width <= room) {
+          ctx.fillText(text, labelX, y);
+          topLabelY = y;
+        }
+      }
+    }
+
+    // The unit, above the top number. It is the same in English and French, so no translation.
+    if (topLabelY !== null) {
+      var unitY = topLabelY - font * 1.3;
+      var unit = 'cm\u00B3';
+      if (unitY >= box.y + font / 2 && ctx.measureText(unit).width <= room) {
+        ctx.fillText(unit, labelX, unitY);
+      }
+    }
+    ctx.restore();
+  }
+
+  // Debug marks: the 0 mark, the capacity mark and a line at the requested volume
+  function drawDebug(ctx, box, props) {
+    var t = window.SKUU_TOKENS.apparatus;
+    var lay = layout(box);
+    var capacity = props.capacity || DEFAULT_CAPACITY;
+    console.table(lay);
+    ctx.save();
+    ctx.strokeStyle = t.glassOutline;
+    ctx.lineWidth = 1;
+    [lay.y0, lay.y100].forEach(function (y) {
+      ctx.beginPath();
+      ctx.moveTo(lay.tubeLeft - 6, y);
+      ctx.lineTo(lay.tubeRight + 6, y);
+      ctx.stroke();
+    });
+    ctx.strokeStyle = t.water;
+    ctx.lineWidth = 2;
+    var y = yForVolume(lay, props.volume || 0, capacity);
+    ctx.beginPath();
+    ctx.moveTo(lay.tubeLeft, y);
+    ctx.lineTo(lay.tubeRight, y);
+    ctx.stroke();
+    ctx.restore();
+  }
+
+  // The showcase calls this. The sim will call the back pass, then water, then the front pass.
+  function draw(ctx, box, props) {
+    drawGlassBack(ctx, box);
+    drawWater(ctx, box, props);                       // inside the glass
+    drawObject(ctx, box, props);                      // in the water, with an underwater tint
+    drawGlassFront(ctx, box);
+    drawScale(ctx, box, props);                       // on top of everything else
+    if (DEBUG) drawDebug(ctx, box, props);
+  }
+
+  // A soft shadow on the surface under the foot. Drawn first, so the glass sits on top of it.
+  // The drawing itself is the shared softShadow helper. The cylinder only says where and how big.
+  function drawShadow(ctx, lay) {
+    var ry = lay.boxBottom - lay.baseBottom;                      // the room we reserved under the foot
+    var rx = Math.min(P.shadowWidthOfBase * (lay.baseRight - lay.baseLeft), lay.cx - lay.boxLeft);
+    window.SKUU_LAB.shapes.softShadow(ctx, lay.cx, lay.baseBottom, rx, ry);
+  }
+
+  // A light strip down the inside of the left wall, drawn over the water.
+  function drawHighlight(ctx, lay) {
+    var t = window.SKUU_TOKENS.apparatus;
+    var w = P.highlightWidth * lay.tubeW;
+    if (w < 1.5) return;                                          // too thin to look good: skip
+
+    var span = lay.innerBottom - lay.lipBottom;                   // the height of the glass
+    var x = lay.innerLeft + P.highlightInset * lay.tubeW;
+    var top = lay.lipBottom + P.highlightTop * span;
+    var bottom = lay.innerBottom - P.highlightBottom * span;
+
+    ctx.save();
+    ctx.globalAlpha = 0.7;
+    var gradient = ctx.createLinearGradient(0, top, 0, bottom);
+    gradient.addColorStop(0, t.glassHighlight);                   // brightest near the top...
+    gradient.addColorStop(1, t.glassHighlightFade);               // ...fading out near the bottom
+    ctx.fillStyle = gradient;
+    ctx.beginPath();
+    roundedPolygon(ctx, [                                         // a strip with rounded ends
+      { x: x, y: top, r: w / 2 },
+      { x: x + w, y: top, r: w / 2 },
+      { x: x + w, y: bottom, r: w / 2 },
+      { x: x, y: bottom, r: w / 2 }
+    ]);
+    ctx.fill();
+    ctx.restore();
+  }
+
+  window.SKUU_LAB.graduatedCylinder = {
+    title: 'Graduated cylinder',
+    category: 'glassware',
+    description: 'Glass measuring cylinder. Inputs: volume (cm3), capacity (cm3), later meniscus and zoom.',
+    layout: layout,
+    yForVolume: yForVolume,
+    cavityPath: cavityPath,
+    drawGlassBack: drawGlassBack,
+    drawGlassFront: drawGlassFront,
+    drawScale: drawScale,
+    draw: draw,
+    drawWater: drawWater,
+    drawObject: drawObject,
+    objectBox: objectBox,
+    specimens: [
+      { label: 'Empty', props: { volume: 0, capacity: 100 } },
+      { label: 'Half full', props: { volume: 50, capacity: 100 } },
+      { label: 'Full', props: { volume: 100, capacity: 100 } },
+      { label: '250 cm3 cylinder', props: { volume: 125, capacity: 250 } },
+      { label: 'Iron block, 20 cm3 (level 70)', props: { volume: 70, capacity: 100, object: { material: 'iron', volume: 20 } } },
+      { label: 'Copper block, 40 cm3 (level 80)', props: { volume: 80, capacity: 100, object: { material: 'copper', volume: 40 } } },
+      { label: 'Glass block, 20 cm3 (level 45)', props: { volume: 45, capacity: 100, object: { material: 'glass', volume: 20 } } },
+      { label: 'Not fully underwater', props: { volume: 45, capacity: 100, object: { material: 'aluminium', volume: 40 } } }
+    ]
+  };
+})();
+// ----- component: materials/water.js -----
+/*
+ * WATER: contract
+ *
+ * The one liquid every container uses, so water looks the same in every sim.
+ *
+ * fill(ctx, region): the real function. A container calls it with:
+ *   clip      a function that builds the container's INSIDE shape as a path
+ *   left      left edge of the liquid area (x)
+ *   right     right edge of the liquid area (x)
+ *   surfaceY  where the water surface is (y)
+ *   bottomY   where the liquid area ends at the bottom (y)
+ *  *   alpha         optional: how see-through (default 0.9). Use a low value for a light tint.
+ *   surfaceLine   optional: set to false to skip the light line on the surface
+ *
+ * draw(ctx, box, props): only for the showcase. It draws a plain tank and fills it
+ *   props.fill = how full, from 0 to 1.
+ *
+ * No physics: water never decides its own level. It only draws at the level it is given.
+ */
+window.SKUU_LAB = window.SKUU_LAB || {};
+
+(function () {
+  var WATER_ALPHA = 0.9;   // slightly see-through, so the glass still shows
+
+  function fill(ctx, region) {
+    var t = window.SKUU_TOKENS.apparatus;
+
+    // Nothing to draw when the surface is at or below the bottom (empty)
+    if (region.surfaceY >= region.bottomY) return;
+
+    ctx.save();
+
+    // Clip: after this, anything we draw only appears INSIDE the container's shape.
+    // That is what stops water leaking through the glass and makes it follow rounded corners.
+    ctx.beginPath();
+    region.clip(ctx);
+    ctx.clip();
+
+    // Body of the water: a lighter blue at the top fading to a deeper blue at the bottom
+    var gradient = ctx.createLinearGradient(0, region.surfaceY, 0, region.bottomY);
+    gradient.addColorStop(0, t.water);
+    gradient.addColorStop(1, t.waterDeep);
+    ctx.globalAlpha = region.alpha === undefined ? WATER_ALPHA : region.alpha;
+    ctx.fillStyle = gradient;
+    ctx.fillRect(region.left, region.surfaceY, region.right - region.left, region.bottomY - region.surfaceY);
+
+    // A thin light line along the surface, so the top edge reads clearly (unless switched off).
+    // It is drawn half a line-width below the surface so it stays fully inside the water.
+    if (region.surfaceLine !== false) {
+      var lineWidth = 1.5;
+      ctx.globalAlpha = 0.7;
+      ctx.strokeStyle = t.glassHighlight;
+      ctx.lineWidth = lineWidth;
+      ctx.beginPath();
+      ctx.moveTo(region.left, region.surfaceY + lineWidth / 2);
+      ctx.lineTo(region.right, region.surfaceY + lineWidth / 2);
+      ctx.stroke();
+    }
+
+    ctx.restore();
+  }
+
+  // Showcase demo: a plain rectangular tank with water in it
+  function draw(ctx, box, props) {
+    var t = window.SKUU_TOKENS.apparatus;
+    var amount = Math.max(0, Math.min(1, props.fill || 0));
+    var lineWidth = parseFloat(t.outlineWidth);
+    var bottom = box.y + box.h;
+    var surfaceY = bottom - amount * box.h;
+
+    fill(ctx, {
+      clip: function (c) { c.rect(box.x, box.y, box.w, box.h); },
+      left: box.x,
+      right: box.x + box.w,
+      surfaceY: surfaceY,
+      bottomY: bottom
+    });
+
+    ctx.save();
+    ctx.strokeStyle = t.glassOutline;
+    ctx.lineWidth = lineWidth;
+    ctx.strokeRect(box.x + lineWidth / 2, box.y + lineWidth / 2, box.w - lineWidth, box.h - lineWidth);
+    ctx.restore();
+  }
+
+  window.SKUU_LAB.water = {
+    title: 'Water',
+    category: 'materials',
+    description: 'The shared liquid. Containers call fill() with their inner shape and the surface level.',
+    fill: fill,
+    draw: draw,
+    specimens: [
+      { label: 'Empty',     props: { fill: 0 } },
+      { label: '25% full',  props: { fill: 0.25 } },
+      { label: '50% full',  props: { fill: 0.5 } },
+      { label: 'Full',      props: { fill: 1 } }
+    ]
+  };
+})();
+// ----- component: materials/solid-object.js -----
+/*
+ * SOLID OBJECT: contract
+ *
+ * A solid block, drawn in the material it is made of.
+ *
+ * Inputs (props):
+ *   material  one of: aluminium, iron, copper, glass, custom
+ *
+ * What it does:
+ *   - draws a rounded block that fills the box it is given
+ *   - holds the materials table: names (EN and FR), colour tokens, and density as data
+ *
+ * What it does NOT do:
+ *   - no physics. It stores density, but mass = density x volume is worked out by the sim's model.
+ *   - no fixed pixel sizes. The box decides the size and shape.
+ */
+window.SKUU_LAB = window.SKUU_LAB || {};
+
+(function () {
+    // Look of the block (shares of the shorter side of the box unless stated)
+    // Look of the block (shares of the shorter side of the box unless stated)
+    var P = {
+        corner: 0.18,         // corner radius
+        sideFrom: 0.70,       // the shade starts to appear here (share of the block WIDTH)...
+        sideTo: 0.94,         // ...and is fully dark from here. A wider gap = a softer shade.
+        highlightAlpha: 0.75, // how strong the soft highlight is
+        highlightY: 0.12,     // height of the highlight's centre, below the top edge
+        highlightW: 0.36,     // half-width of the highlight, as a share of the lit part of the block
+        highlightH: 0.09      // half-height of the highlight
+    };
+    // The materials table. face and side are NAMES of tokens in the apparatus group.
+    // density is in g/cm3 (to be checked by the teachers). Custom has none: the learner sets
+    // mass and volume separately, so the model handles it.
+    var MATERIALS = {
+        aluminium: { id: 'aluminium', name: { en: 'Aluminium', fr: 'Aluminium' }, density: 2.70, face: 'solidAluminiumFace', side: 'solidAluminiumSide' },
+        iron: { id: 'iron', name: { en: 'Iron', fr: 'Fer' }, density: 7.87, face: 'solidIronFace', side: 'solidIronSide' },
+        copper: { id: 'copper', name: { en: 'Copper', fr: 'Cuivre' }, density: 8.96, face: 'solidCopperFace', side: 'solidCopperSide' },
+        glass: { id: 'glass', name: { en: 'Glass', fr: 'Verre' }, density: 2.50, face: 'solidGlassFace', side: 'solidGlassSide', alpha: 0.85 },
+        custom: { id: 'custom', name: { en: 'Custom', fr: 'Personnalis\u00E9' }, density: null, face: 'solidFace', side: 'solidSide' }
+    };
+    var IDS = ['aluminium', 'iron', 'copper', 'glass', 'custom'];
+
+    function draw(ctx, box, props) {
+        var material = MATERIALS[props.material];
+        // Fail loudly: the showcase shows this message on the canvas
+        if (!material) throw new Error('Unknown material: ' + props.material);
+
+        var t = window.SKUU_TOKENS.apparatus;
+        var lw = parseFloat(t.outlineWidth);
+        var alpha = material.alpha || 1;
+
+        // Inset by half the line width, so the outline never pokes outside the box
+        var x = box.x + lw / 2;
+        var y = box.y + lw / 2;
+        var w = box.w - lw;
+        var h = box.h - lw;
+        var short = Math.min(w, h);
+        var r = short * P.corner;
+
+        // The same rounded shape is used three times, so build it in one place
+            function shape() { ctx.beginPath(); window.SKUU_LAB.shapes.roundedRect(ctx, x, y, w, h, r); }
+
+        ctx.save();
+        ctx.globalAlpha = alpha;
+
+        // 1. Face and shade in ONE fill. A sideways gradient runs from the face colour to the
+        //    side colour between sideFrom and sideTo. Left of that it is pure face, right of it
+        //    pure side, and in between it blends smoothly. That blend is the soft shade.
+        //    (A gradient between two solid colours needs no transparent token, and it is much
+        //    cheaper on low-end phones than shadowBlur.)
+        var shade = ctx.createLinearGradient(x + w * P.sideFrom, 0, x + w * P.sideTo, 0);
+        shade.addColorStop(0, t[material.face]);
+        shade.addColorStop(1, t[material.side]);
+        shape();
+        ctx.fillStyle = shade;
+        ctx.fill();
+
+        // 2. A soft highlight: a glow that is brightest in the middle and fades to nothing at the edge.
+        //    Clipped to the block so it can never spill outside it.
+        ctx.save();
+        shape();
+        ctx.clip();
+        var lit = w * P.sideFrom;                       // the lit part of the block
+        var rx = lit * P.highlightW;
+        var ry = short * P.highlightH;
+        ctx.globalAlpha = alpha * P.highlightAlpha;
+        ctx.translate(x + lit * 0.5, y + lw + short * P.highlightY);
+        ctx.scale(1, ry / rx);                          // squash a circle into an ellipse
+        var glow = ctx.createRadialGradient(0, 0, 0, 0, 0, rx);
+        glow.addColorStop(0, t.glassHighlight);
+        glow.addColorStop(1, t.glassHighlightFade);     // same colour, fully transparent
+        ctx.fillStyle = glow;
+        ctx.fillRect(-rx, -rx, 2 * rx, 2 * rx);
+        ctx.restore();
+
+        // 3. Outline, with the same weight as the glass
+        shape();
+        ctx.strokeStyle = t.glassOutline;
+        ctx.lineWidth = lw;
+        ctx.lineJoin = 'round';
+        ctx.stroke();
+
+        ctx.restore();
+    }
+    window.SKUU_LAB.solidObject = {
+        title: 'Solid object',
+        category: 'materials',
+        description: 'A solid block in aluminium, iron, copper, glass or a custom material. Input: material.',
+        materials: MATERIALS,
+        ids: IDS,
+        draw: draw,
+        specimens: IDS.map(function (id) {
+            return { label: MATERIALS[id].name.en, props: { material: id } };
+        })
+    };
+})();
+// ----- component: measurement/mass-balance.js -----
+/*
+ * MASS BALANCE: contract
+ *
+ * A digital top-pan balance: a body with a screen, a post and a flat pan.
+ *
+ * Inputs (props):
+ *   mass      the reading in grams. If missing, the screen shows dashes.
+ *   decimals  decimal places shown on the screen (default 0)
+ *   object    optional { material }: a solid standing on the pan
+ *
+ * What it does:
+ *   - draws the balance and shows the number it is given
+ *   - layout(box) says where the pan's top is and where an object sits on it, so the sim
+ *     knows where a dragged object should land
+ *
+ * What it does NOT do:
+ *   - no physics. It never works out a mass (that is density x volume, in the sim's model).
+ *   - no fixed pixel sizes. The whole balance is drawn at one scale that fits the box.
+ */
+window.SKUU_LAB = window.SKUU_LAB || {};
+
+(function () {
+  var MIN_FONT = 8;        // digits smaller than this (in pixels) are unreadable, so we hide them
+  var warnedNoSolid = false;
+
+  // The balance is designed on a fixed 100 x 80 grid and then scaled to fit the box.
+  // That keeps its proportions the same in any box shape. y grows downward.
+  var DESIGN = { w: 100, h: 80 };
+  var D = {
+    body:   { x: 6,  y: 50, w: 88, h: 24, r: 5 },
+    screen: { x: 12, y: 55, w: 50, h: 14, r: 3 },
+    post:   { x: 46, y: 44, w: 8,  h: 7 },
+    pan:    { x: 20, y: 40, w: 60, h: 4,  r: 2 },
+    object: { w: 24, h: 24 },            // the box an object is drawn in, standing on the pan
+    shadow: { rx: 46, ry: 5 }
+  };
+
+  // All positions in pixels, calculated from the box. Pure maths, no drawing.
+  function layout(box) {
+    var s = Math.min(box.w / DESIGN.w, box.h / DESIGN.h);       // one scale for everything
+    var ox = box.x + (box.w - DESIGN.w * s) / 2;                // centre the balance in the box
+    var oy = box.y + (box.h - DESIGN.h * s) / 2;
+
+    function px(r) {                                            // design units to pixels
+      return { x: ox + r.x * s, y: oy + r.y * s, w: r.w * s, h: r.h * s, r: (r.r || 0) * s };
+    }
+
+    var pan = px(D.pan);
+    var objW = D.object.w * s;
+    var objH = D.object.h * s;
+
+    return {
+      scale: s,
+      body: px(D.body),
+      screen: px(D.screen),
+      post: px(D.post),
+      pan: pan,
+      panTop: pan.y,                                            // the surface an object stands on
+      object: { x: pan.x + pan.w / 2 - objW / 2, y: pan.y - objH, w: objW, h: objH },
+      shadow: { cx: ox + (DESIGN.w / 2) * s, y: oy + (D.body.y + D.body.h) * s, rx: D.shadow.rx * s, ry: D.shadow.ry * s }
+    };
+  }
+
+  // The reading on the screen, fitted so it is never clipped
+  function drawReading(ctx, screen, props) {
+    var ti = window.SKUU_TOKENS.interface;
+    var t = window.SKUU_TOKENS.apparatus;
+    var hasMass = props.mass !== undefined && props.mass !== null && !isNaN(props.mass);
+    var text = hasMass ? Number(props.mass).toFixed(props.decimals || 0) + ' g' : '---';
+
+    var pad = screen.h * 0.3;
+    var maxW = screen.w - 2 * pad;
+    var size = screen.h * 0.66;
+    if (size < MIN_FONT) return;                                // too small to read: hide it
+
+    function setFont() { ctx.font = '600 ' + size + 'px ' + ti.fontMono; }
+    setFont();
+    // Shrink until the text fits the screen width, but never below the readable minimum
+    while (size > MIN_FONT && ctx.measureText(text).width > maxW) { size -= 0.5; setFont(); }
+    if (ctx.measureText(text).width > maxW) return;             // still too wide: show nothing, not clipped digits
+
+    ctx.fillStyle = t.balanceDigits;
+    ctx.textAlign = 'right';
+    ctx.textBaseline = 'middle';
+    ctx.fillText(text, screen.x + screen.w - pad, screen.y + screen.h / 2 + size * 0.04);
+  }
+
+  function draw(ctx, box, props) {
+    var t = window.SKUU_TOKENS.apparatus;
+    var shapes = window.SKUU_LAB.shapes;
+    var lw = parseFloat(t.outlineWidth);
+    var L = layout(box);
+
+    ctx.save();
+    ctx.lineJoin = 'round';
+
+    // 1. Shadow under the body
+    shapes.softShadow(ctx, L.shadow.cx, L.shadow.y, L.shadow.rx, L.shadow.ry);
+
+    // 2. Post (drawn before the body, so the body covers its lower end)
+    ctx.fillStyle = t.balanceBodySide;
+    ctx.strokeStyle = t.glassOutline;
+    ctx.lineWidth = lw;
+    ctx.fillRect(L.post.x, L.post.y, L.post.w, L.post.h);
+    ctx.strokeRect(L.post.x, L.post.y, L.post.w, L.post.h);
+
+    // 3. Body: face colour with a soft shade on the right, like the solid objects
+    var b = L.body;
+    var shade = ctx.createLinearGradient(b.x + b.w * 0.80, 0, b.x + b.w * 0.98, 0);
+    shade.addColorStop(0, t.balanceBody);
+    shade.addColorStop(1, t.balanceBodySide);
+    ctx.beginPath();
+    shapes.roundedRect(ctx, b.x, b.y, b.w, b.h, b.r);
+    ctx.fillStyle = shade;
+    ctx.fill();
+    ctx.stroke();
+
+    // 4. Pan
+    var p = L.pan;
+    ctx.beginPath();
+    shapes.roundedRect(ctx, p.x, p.y, p.w, p.h, p.r);
+    ctx.fillStyle = t.balancePan;
+    ctx.fill();
+    ctx.stroke();
+
+    // 5. The object on the pan, drawn by the shared solid object component
+    if (props.object) {
+      var solid = window.SKUU_LAB.solidObject;
+      if (solid) {
+        solid.draw(ctx, L.object, { material: props.object.material });
+      } else if (!warnedNoSolid) {
+        console.warn('mass-balance: materials/solid-object is not loaded. Add it to the sim components list.');
+        warnedNoSolid = true;
+      }
+    }
+
+    // 6. Screen, then the reading
+    var sc = L.screen;
+    ctx.beginPath();
+    shapes.roundedRect(ctx, sc.x, sc.y, sc.w, sc.h, sc.r);
+    ctx.fillStyle = t.balanceScreen;
+    ctx.fill();
+    ctx.lineWidth = lw * 0.5;
+    ctx.stroke();
+    drawReading(ctx, sc, props);
+
+    ctx.restore();
+  }
+
+  window.SKUU_LAB.massBalance = {
+    title: 'Mass balance',
+    category: 'measurement',
+    description: 'Digital top-pan balance. Inputs: mass (g), decimals, object { material }.',
+    layout: layout,
+    draw: draw,
+    specimens: [
+      { label: 'Empty, 0 g',            props: { mass: 0 } },
+      { label: 'Aluminium, 135 g',      props: { mass: 135, object: { material: 'aluminium' } } },
+      { label: 'Copper, 358 g',         props: { mass: 358, object: { material: 'copper' } } },
+      { label: 'One decimal, 12.5 g',   props: { mass: 12.5, decimals: 1 } },
+      { label: 'Tons, 123450 g', props: { mass: 12345678923234 } },
+      { label: 'No reading',            props: {} }
+    ]
+  };
 })();</script>
     <script>// Config for the Density sim. shell.js reads it through window.SKUU_CONFIG.
 // The id must match the folder name (the slug).
 window.SKUU_CONFIG = {
-    id: "density",
-    "title": {
-        "en": "Density",
-        "fr": "Masse Volumique",
+    id: 'density',
+    title: {
+        en: 'Density',
+        fr: 'Masse volumique'
     },
-    "subject": {
-        "en": "Physics",
-        "fr": "Physique"
+    subject: {
+        en: 'Physics',
+        fr: 'Physique'
     },
-    "description": {
-        "en": "This simulation allows you to explore the concept of density by manipulating the mass and volume of different objects.",
-        "fr": "Cette simulation vous permet d'explorer le concept de densité en manipulant la masse et le volume de différents objets."
+    description: {
+        en: 'Explore density by measuring the mass and volume of different objects.',
+        fr: 'Explorez la masse volumique en mesurant la masse et le volume de différents objets.'
     },
-    "components": [],
-    "version": "1.0.0",
-}</script>
-    <script>
-window.SKUU_SIM = {
-    // The sim's own words, one dictionary per language.
-    // The shell looks them up with t('placeholder').
-    strings: {
-        en: { placeholder: 'Density simulation: shell ready' },
-        fr: { placeholder: 'Simulation de la masse volumique : structure prête' }
-    },
-
-    // Called by the shell on load, on every language change and on every resize.
-    draw: function (ctx, w, h, t) {
-        ctx.fillStyle = '#5B6573';             // text colour (hard-coded for now)
-        ctx.font = '16px system-ui, sans-serif';
-        ctx.textAlign = 'center';              // x is the centre of the text, not its left edge
-        ctx.textBaseline = 'middle';           // y is the vertical middle of the text
-        ctx.fillText(t('placeholder'), w / 2, h / 2);
-    },
-
-    // Called when the learner clicks Restore defaults. Nothing to reset yet.
-    reset: function () { },
+    version: '1.0.0',
+    // The build includes only these (plus everything in core). Water and the solid object are
+    // listed because the cylinder and the balance call them.
+    components: [
+        'glassware/graduated-cylinder',
+        'materials/water',
+        'materials/solid-object',
+        'measurement/mass-balance'
+    ]
 };</script>
+    <script>/*
+ * DENSITY MODEL: the science of the sim, with no drawing and no page in it.
+ *
+ * Pure functions: numbers in, numbers out. The same inputs always give the same answer.
+ * Units: g (mass), cm3 (volume and water level), g/cm3 (density).
+ * The model keeps full precision. Rounding is only for display, and happens elsewhere.
+ *
+ * Densities are NOT stored here. They live in the solid object component (one source of
+ * truth), and the sim passes them in.
+ *
+ * This file works in two places: in the browser it adds window.SKUU_MODEL, and in Node
+ * (for the tests) it is loaded with require().
+ */
+(function (root) {
+  // Every range from the model note, in one table
+  var LIMITS = {
+    capacity: 100,                              // the cylinder holds this much, cm3
+    volume:     { min: 5,  max: 50,  step: 1 }, // object volume, cm3
+    startLevel: { min: 20, max: 60,  step: 1, default: 50 }, // starting water level, cm3
+    customMass: { min: 10, max: 500 },          // mass range for Custom objects, g
+    customMinDensity: 1.1                       // Custom objects must sink: density at least this, g/cm3
+  };
+
+  // Where the object can be
+  var POSITIONS = { bench: 'bench', balance: 'balance', cylinder: 'cylinder' };
+
+  // Keep a value between a minimum and a maximum
+  function clamp(value, min, max) {
+    return Math.min(max, Math.max(min, value));
+  }
+
+  // Remove floating-point noise: 1.1 * 50 is 55.00000000000001 in JavaScript, not 55
+  function roundTo(value, decimals) {
+    var factor = Math.pow(10, decimals);
+    return Math.round(value * factor) / factor;
+  }
+
+  // m = rho x V
+  function massFromDensity(density, volume) {
+    return density * volume;
+  }
+
+  // rho = m / V
+  function densityOf(mass, volume) {
+    return mass / volume;
+  }
+
+  // The water level once the object is in the cylinder
+  function levelAfter(before, volume) {
+    return before + volume;
+  }
+
+  // V = level after - level before (what the learner works out from the two readings)
+  function displacedVolume(levelBefore, levelAfterObject) {
+    return levelAfterObject - levelBefore;
+  }
+
+  // True if dropping the object would take the water above the top of the cylinder
+  function wouldOverflow(before, volume, capacity) {
+    var limit = capacity === undefined ? LIMITS.capacity : capacity;
+    return before + volume > limit;
+  }
+
+  // The lightest a Custom object may be for its volume, so that it sinks
+  function minCustomMass(volume) {
+    return roundTo(LIMITS.customMinDensity * volume, 6);
+  }
+
+  // Keep a Custom mass inside its allowed range: raised if it is too light to sink,
+  // capped at the maximum
+  function clampCustomMass(mass, volume) {
+    var lowest = Math.max(LIMITS.customMass.min, minCustomMass(volume));
+    return clamp(mass, lowest, LIMITS.customMass.max);
+  }
+
+  // What the balance shows: the object's mass if it is on the balance, otherwise 0
+  function balanceReading(position, mass) {
+    return position === POSITIONS.balance ? mass : 0;
+  }
+
+  var model = {
+    LIMITS: LIMITS,
+    POSITIONS: POSITIONS,
+    clamp: clamp,
+    roundTo: roundTo,
+    massFromDensity: massFromDensity,
+    densityOf: densityOf,
+    levelAfter: levelAfter,
+    displacedVolume: displacedVolume,
+    wouldOverflow: wouldOverflow,
+    minCustomMass: minCustomMass,
+    clampCustomMass: clampCustomMass,
+    balanceReading: balanceReading
+  };
+
+  // In Node, hand the model to whoever require()d us. In the browser, put it on window.
+  if (typeof module !== 'undefined' && module.exports) {
+    module.exports = model;
+  } else {
+    root.SKUU_MODEL = model;
+  }
+})(typeof window !== 'undefined' ? window : this);
+/*
+ * DENSITY SIM
+ *
+ * Part 2: the state, the scene, and the full control panel
+ * (material, volume, mass, starting level, position, show calculation).
+ * The science lives in model.js. The equipment lives in lab-components.
+ * This file only holds the state, arranges the scene, and wires the controls.
+ */
+window.SKUU_SIM = (function () {
+    var model = window.SKUU_MODEL;
+    var tokens = window.SKUU_TOKENS;
+    var POS = model.POSITIONS;
+    var LIM = model.LIMITS;
+    var MATERIAL_IDS = ['aluminium', 'iron', 'copper', 'glass', 'custom'];
+    var lang = 'en';                                // set by the shell through onLang
+
+    // ---------- State: everything that can change, in one place ----------
+
+    var DEFAULTS = {
+        material: 'aluminium',
+        volume: 20,                                  // object volume, cm3
+        customMass: 60,                              // mass for the Custom material, g
+        startLevel: model.LIMITS.startLevel.default, // water level before the object goes in, cm3
+        position: model.POSITIONS.bench,             // bench, balance or cylinder
+        showCalc: false,
+        message: null                                // key of a message to show, or null
+    };
+    var state = copyOf(DEFAULTS);
+
+    function copyOf(obj) {
+        var copy = {};
+        Object.keys(obj).forEach(function (k) { copy[k] = obj[k]; });
+        return copy;
+    }
+
+    // ---------- Derived values: worked out by the model, never stored ----------
+
+    function materialData() {
+        return window.SKUU_LAB.solidObject.materials[state.material];
+    }
+
+    function objectMass() {
+        if (state.material === 'custom') return model.clampCustomMass(state.customMass, state.volume);
+        return model.massFromDensity(materialData().density, state.volume);
+    }
+
+    // The level the cylinder shows right now
+    function waterLevel() {
+        return state.position === model.POSITIONS.cylinder
+            ? model.levelAfter(state.startLevel, state.volume)
+            : state.startLevel;
+    }
+
+    // ---------- Words ----------
+
+    var STRINGS = {
+        en: {
+            material: 'Material',
+            materialTip: 'Material: {name}',
+            volume: 'Object volume',
+            volumeTip: 'Change the volume of the object',
+            mass: 'Object mass',
+            massTip: 'Set the mass of a Custom object. For the other materials the mass follows from the material and the volume.',
+            startLevel: 'Starting water level',
+            startLevelTip: 'Change how much water is in the cylinder before the object goes in',
+            position: 'Object position',
+            posBench: 'Bench',
+            posBalance: 'Balance',
+            posCylinder: 'Cylinder',
+            posBenchTip: 'Put the object on the bench',
+            posBalanceTip: 'Put the object on the balance to read its mass',
+            posCylinderTip: 'Drop the object into the cylinder',
+            showCalc: 'Show calculation',
+            showCalcTip: 'Show or hide the calculation of mass, volume and density',
+            overflow: 'The water would overflow the cylinder (above 100 cm³). Lower the volume or the starting level.'
+        },
+        fr: {
+            material: 'Matériau',
+            materialTip: 'Matériau : {name}',
+            volume: 'Volume de l’objet',
+            volumeTip: 'Modifier le volume de l’objet',
+            mass: 'Masse de l’objet',
+            massTip: 'Régler la masse d’un objet personnalisé. Pour les autres matériaux, la masse découle du matériau et du volume.',
+            startLevel: 'Niveau d’eau initial',
+            startLevelTip: 'Modifier la quantité d’eau dans l’éprouvette avant d’y plonger l’objet',
+            position: 'Position de l’objet',
+            posBench: 'Paillasse',
+            posBalance: 'Balance',
+            posCylinder: 'Éprouvette',
+            posBenchTip: 'Poser l’objet sur la paillasse',
+            posBalanceTip: 'Poser l’objet sur la balance pour lire sa masse',
+            posCylinderTip: 'Plonger l’objet dans l’éprouvette',
+            showCalc: 'Afficher le calcul',
+            showCalcTip: 'Afficher ou masquer le calcul de la masse, du volume et de la masse volumique',
+            overflow: 'L’eau déborderait de l’éprouvette (plus de 100 cm³). Diminuez le volume ou le niveau initial.'
+        }
+    };
+
+    // Numbers: a decimal point in English, a comma in French
+    function fmt(value, decimals) {
+        var text = Number(value).toFixed(decimals);
+        return lang === 'fr' ? text.replace('.', ',') : text;
+    }
+
+    // ---------- Layout: one function says where everything is ----------
+    // Drawing and (later) dragging both use it, so they always agree.
+    // The bench runs across the bottom, and EVERYTHING stands on it:
+    // the object's resting place, the balance and the cylinder, left to right.
+
+    function sceneLayout(w, h) {
+        var lab = window.SKUU_LAB;
+        var benchY = Math.round(h * 0.82);                 // the line things stand on
+        var benchTop = Math.max(8, Math.round(h * 0.04));  // thickness of the bench top
+        var avail = benchY - h * 0.06;                     // height above the bench we can use
+
+        var spot = { x: w * 0.04, w: w * 0.21 };           // where the object rests on the bench
+        var balBox = { x: w * 0.27, y: 0, w: w * 0.33, h: 0 };
+        balBox.h = Math.min(avail, balBox.w * 0.8);
+        var cylBox = { x: w * 0.62, y: 0, w: w * 0.35, h: avail };
+
+        // Slide each box up or down until its feet are on the bench line
+        cylBox.y = benchY - lab.graduatedCylinder.layout(cylBox).baseBottom;
+        balBox.y = benchY - lab.massBalance.layout(balBox).shadow.y;
+
+        var bal = lab.massBalance.layout(balBox);
+        // ONE size for the object everywhere. The cylinder works it out (so it matches the water
+        // rise exactly), and the object keeps that size on the bench, on the balance and in the water.
+        var size = lab.graduatedCylinder.objectBox(
+            lab.graduatedCylinder.layout(cylBox), model.LIMITS.capacity, { volume: state.volume });
+
+        return {
+            benchY: benchY, benchTop: benchTop, spot: spot, balBox: balBox, cylBox: cylBox, bal: bal,
+            objW: size.w, objH: size.h
+        };
+    }
+
+    // Where the object is drawn when it is NOT in the cylinder
+    function looseObjectRect(L) {
+        var w = L.objW;
+        var h = L.objH;
+        if (state.position === model.POSITIONS.balance) {
+            return { x: L.bal.pan.x + L.bal.pan.w / 2 - w / 2, y: L.bal.panTop - h, w: w, h: h };
+        }
+        return { x: L.spot.x + L.spot.w / 2 - w / 2, y: L.benchY - h, w: w, h: h };
+    }
+
+    // ---------- Drawing ----------
+
+    function drawBench(ctx, L, w, h) {
+        var t = tokens.apparatus;
+        var top = L.benchY;
+        ctx.save();
+        ctx.fillStyle = t.benchTop;
+        ctx.fillRect(0, top, w, L.benchTop);
+        ctx.fillStyle = t.benchFront;
+        ctx.fillRect(0, top + L.benchTop, w, h - top - L.benchTop);
+        ctx.strokeStyle = t.glassOutline;
+        ctx.lineWidth = parseFloat(t.outlineWidth);
+        ctx.beginPath();
+        ctx.moveTo(0, top);
+        ctx.lineTo(w, top);
+        ctx.moveTo(0, top + L.benchTop);
+        ctx.lineTo(w, top + L.benchTop);
+        ctx.stroke();
+        ctx.restore();
+    }
+
+    function draw(ctx, w, h, t) {
+        var lab = window.SKUU_LAB;
+        var L = sceneLayout(w, h);
+        var inCylinder = state.position === model.POSITIONS.cylinder;
+
+        drawBench(ctx, L, w, h);
+
+        lab.massBalance.draw(ctx, L.balBox, {
+            mass: model.balanceReading(state.position, objectMass()),
+            decimals: 0
+        });
+
+        lab.graduatedCylinder.draw(ctx, L.cylBox, {
+            volume: waterLevel(),
+            capacity: model.LIMITS.capacity,
+            object: inCylinder ? { material: state.material, volume: state.volume } : undefined
+        });
+
+        if (!inCylinder) {
+            var r = looseObjectRect(L);
+            if (state.position === model.POSITIONS.bench) {
+                lab.shapes.softShadow(ctx, r.x + r.w / 2, L.benchY, r.w * 0.6, Math.min(L.benchTop * 0.8, r.w * 0.15));
+            }
+            lab.solidObject.draw(ctx, r, { material: state.material });
+        }
+    }
+
+    // ---------- Actions ----------
+
+    var api = null;   // what the shell gave us: canvas, redraw, controls, t
+    var ui = {};      // the controls we build
+
+    // Called after any change. An object in the cylinder that would now overflow goes
+    // back to the bench, with a message.
+    function afterChange() {
+        if (state.position === POS.cylinder && model.wouldOverflow(state.startLevel, state.volume, LIM.capacity)) {
+            state.position = POS.bench;
+            state.message = 'overflow';
+        } else {
+            state.message = null;
+        }
+        refresh();
+        api.redraw();
+    }
+
+    function setMaterial(id) {
+        if (id === state.material) return;
+        // Switching to Custom starts from the mass the object has now, so nothing jumps
+        if (id === 'custom') state.customMass = model.clampCustomMass(Math.round(objectMass()), state.volume);
+        state.material = id;
+        afterChange();
+    }
+
+    function setVolume(value) {
+        state.volume = model.clamp(Math.round(value), LIM.volume.min, LIM.volume.max);
+        if (state.material === 'custom') state.customMass = model.clampCustomMass(state.customMass, state.volume);
+        afterChange();
+    }
+
+    function setCustomMass(value) {
+        state.customMass = model.clampCustomMass(value, state.volume);   // too light? raised so it sinks
+        afterChange();
+    }
+
+    function setStartLevel(value) {
+        state.startLevel = model.clamp(Math.round(value), LIM.startLevel.min, LIM.startLevel.max);
+        afterChange();
+    }
+
+    function setShowCalc(on) {
+        state.showCalc = on;
+        refresh();                                    // the scene does not change, so no redraw
+    }
+
+    // Move the object. A drop that would overflow is refused with a message.
+    function place(position) {
+        if (position === POS.cylinder && model.wouldOverflow(state.startLevel, state.volume, LIM.capacity)) {
+            state.message = 'overflow';
+            refresh();
+            return;
+        }
+        state.position = position;
+        state.message = null;
+        refresh();
+        api.redraw();
+    }
+
+    // ---------- Controls ----------
+
+    function el(tag, className) {
+        var node = document.createElement(tag);
+        if (className) node.className = className;
+        return node;
+    }
+
+    // A labelled slider: the label shows the name on the left and the value on the right
+    function buildSlider(container, id, limits, onInput) {
+        var group = el('div', 'group');
+        var label = el('label', 'slider-label');
+        label.setAttribute('for', id);
+        var name = el('span', 'name');
+        var val = el('span', 'val');
+        label.appendChild(name);
+        label.appendChild(val);
+
+        var input = el('input', 'slider');
+        input.setAttribute('type', 'range');
+        input.setAttribute('id', id);
+        input.setAttribute('min', limits.min);
+        input.setAttribute('max', limits.max);
+        input.setAttribute('step', limits.step || 1);
+        input.addEventListener('input', function () { onInput(Number(input.value)); });
+
+        group.appendChild(label);
+        group.appendChild(input);
+        container.appendChild(group);
+        return { input: input, name: name, val: val };
+    }
+
+    function buildButtonGroup(container, ids, attr, onClick) {
+        var group = el('div', 'group');
+        var title = el('h3', 'group-title');
+        var row = el('div', 'btn-row');
+        row.setAttribute('role', 'group');
+        var buttons = {};
+        ids.forEach(function (id) {
+            var button = el('button', 'btn');
+            button.setAttribute('type', 'button');
+            button.setAttribute(attr, id);
+            button.addEventListener('click', function () { onClick(id); });
+            buttons[id] = button;
+            row.appendChild(button);
+        });
+        group.appendChild(title);
+        group.appendChild(row);
+        container.appendChild(group);
+        return { title: title, row: row, buttons: buttons };
+    }
+
+    function buildControls(container) {
+        ui.material = buildButtonGroup(container, MATERIAL_IDS, 'data-material', setMaterial);
+        ui.volume = buildSlider(container, 'ctl-volume', LIM.volume, setVolume);
+        ui.mass = buildSlider(container, 'ctl-mass', LIM.customMass, setCustomMass);
+        ui.start = buildSlider(container, 'ctl-start', LIM.startLevel, setStartLevel);
+        ui.position = buildButtonGroup(container, [POS.bench, POS.balance, POS.cylinder], 'data-pos', place);
+
+        // Show calculation: a checkbox, and the box it reveals
+        var check = el('label', 'check');
+        ui.calcInput = el('input');
+        ui.calcInput.setAttribute('type', 'checkbox');
+        ui.calcInput.setAttribute('id', 'ctl-calc');
+        ui.calcInput.addEventListener('change', function () { setShowCalc(ui.calcInput.checked); });
+        ui.calcText = el('span');
+        check.appendChild(ui.calcInput);
+        check.appendChild(ui.calcText);
+        container.appendChild(check);
+
+        ui.calcBox = el('div', 'calc');
+        ui.calcLines = [el('p'), el('p'), el('p')];
+        ui.calcLines.forEach(function (line) { ui.calcBox.appendChild(line); });
+        container.appendChild(ui.calcBox);
+
+        // A polite live region: screen readers announce a refusal without interrupting
+        ui.message = el('p', 'message');
+        ui.message.setAttribute('role', 'status');
+        ui.message.setAttribute('aria-live', 'polite');
+        container.appendChild(ui.message);
+    }
+
+    // Put a value and its words on a slider
+    function showSlider(slider, nameKey, tipKey, value, unit, t) {
+        var text = fmt(value, 0) + ' ' + unit;
+        slider.name.textContent = t(nameKey);
+        slider.val.textContent = text;
+        slider.input.value = value;
+        slider.input.title = t(tipKey);
+        slider.input.setAttribute('aria-valuetext', text);
+    }
+
+    // Rewrite every label, tooltip and state from the current language and state
+    function refresh() {
+        if (!api || !ui.message) return;
+        var t = api.t;
+        var materials = window.SKUU_LAB.solidObject.materials;
+        var mass = objectMass();
+
+        // Material buttons
+        ui.material.title.textContent = t('material');
+        ui.material.row.setAttribute('aria-label', t('material'));
+        MATERIAL_IDS.forEach(function (id) {
+            var button = ui.material.buttons[id];
+            var name = materials[id].name[lang];
+            var tip = t('materialTip').replace('{name}', name);
+            button.textContent = name;
+            button.title = tip;
+            button.setAttribute('aria-label', tip);
+            button.setAttribute('aria-pressed', String(state.material === id));
+        });
+
+        // Sliders. The mass slider only works for Custom. For the others it shows the result.
+        showSlider(ui.volume, 'volume', 'volumeTip', state.volume, 'cm³', t);
+        showSlider(ui.mass, 'mass', 'massTip', Math.round(mass), 'g', t);
+        ui.mass.input.disabled = state.material !== 'custom';
+        showSlider(ui.start, 'startLevel', 'startLevelTip', state.startLevel, 'cm³', t);
+
+        // Position buttons
+        ui.position.title.textContent = t('position');
+        ui.position.row.setAttribute('aria-label', t('position'));
+        Object.keys(ui.position.buttons).forEach(function (pos) {
+            var button = ui.position.buttons[pos];
+            var key = 'pos' + pos.charAt(0).toUpperCase() + pos.slice(1);
+            button.textContent = t(key);
+            button.title = t(key + 'Tip');
+            button.setAttribute('aria-label', t(key + 'Tip'));
+            button.setAttribute('aria-pressed', String(state.position === pos));
+        });
+
+        // Show calculation. The mass is shown to 1 decimal so the sum below adds up exactly.
+        ui.calcText.textContent = t('showCalc');
+        ui.calcInput.title = t('showCalcTip');
+        ui.calcInput.setAttribute('aria-label', t('showCalc'));
+        ui.calcInput.checked = state.showCalc;
+        ui.calcBox.hidden = !state.showCalc;
+        if (state.showCalc) {
+            var v = state.volume;
+            var volumeText = state.position === POS.cylinder
+                ? fmt(model.levelAfter(state.startLevel, v), 0) + ' − ' + fmt(state.startLevel, 0) + ' = ' + fmt(v, 0)
+                : fmt(v, 0);
+            ui.calcLines[0].textContent = 'm = ' + fmt(mass, 1) + ' g';
+            ui.calcLines[1].textContent = 'V = ' + volumeText + ' cm³';
+            ui.calcLines[2].textContent = 'ρ = m ÷ V = ' + fmt(mass, 1) + ' ÷ ' + fmt(v, 0) + ' = ' +
+                fmt(model.densityOf(mass, v), 2) + ' g/cm³';
+        }
+
+        ui.message.textContent = state.message ? t(state.message) : '';
+    }
+
+    // ---------- What the shell calls ----------
+
+    return {
+        strings: STRINGS,
+        init: function (shellApi) {
+            api = shellApi;
+            buildControls(api.controls);
+            refresh();
+        },
+        onLang: function (newLang) {
+            lang = newLang;
+            refresh();
+        },
+        draw: draw,
+        reset: function () {
+            state = copyOf(DEFAULTS);
+            refresh();
+        }
+    };
+})();</script>
     <script>// Everything is wrapped in one function so no variable leaks into the global space.
 (function () {
   // C is this sim's config (title, subject). S is the sim's own code.
