@@ -396,6 +396,12 @@ input[type="range"].slider:disabled {
 .calc[hidden] {
     display: none;
 }
+
+.hint {
+    margin: 0;
+    font-size: 0.8rem;
+    color: var(--i-textMuted);
+}
     </style>
 </head>
 
@@ -1484,8 +1490,8 @@ window.SKUU_CONFIG = {
 /*
  * DENSITY SIM
  *
- * Part 2: the state, the scene, and the full control panel
- * (material, volume, mass, starting level, position, show calculation).
+ * Part 3: the state, the scene, the full control panel, and dragging the object
+ * (mouse, touch and pen, with the buttons as the keyboard alternative).
  * The science lives in model.js. The equipment lives in lab-components.
  * This file only holds the state, arranges the scene, and wires the controls.
  */
@@ -1527,9 +1533,16 @@ window.SKUU_SIM = (function () {
         return model.massFromDensity(materialData().density, state.volume);
     }
 
+    // Where the object is RIGHT NOW. While it is being carried it is in the hand, so it is
+    // not on the balance and not in the water.
+    var drag = null;   // while carrying: { cx, cy, dx, dy, from, over }
+    function currentPosition() {
+        return drag ? 'hand' : state.position;
+    }
+
     // The level the cylinder shows right now
     function waterLevel() {
-        return state.position === model.POSITIONS.cylinder
+        return currentPosition() === model.POSITIONS.cylinder
             ? model.levelAfter(state.startLevel, state.volume)
             : state.startLevel;
     }
@@ -1553,6 +1566,7 @@ window.SKUU_SIM = (function () {
             posBenchTip: 'Put the object on the bench',
             posBalanceTip: 'Put the object on the balance to read its mass',
             posCylinderTip: 'Drop the object into the cylinder',
+            dragHint: 'Drag the object onto the balance or into the cylinder, or use the buttons.',
             showCalc: 'Show calculation',
             showCalcTip: 'Show or hide the calculation of mass, volume and density',
             overflow: 'The water would overflow the cylinder (above 100 cm³). Lower the volume or the starting level.'
@@ -1573,6 +1587,7 @@ window.SKUU_SIM = (function () {
             posBenchTip: 'Poser l’objet sur la paillasse',
             posBalanceTip: 'Poser l’objet sur la balance pour lire sa masse',
             posCylinderTip: 'Plonger l’objet dans l’éprouvette',
+            dragHint: 'Faites glisser l’objet sur la balance ou dans l’éprouvette, ou utilisez les boutons.',
             showCalc: 'Afficher le calcul',
             showCalcTip: 'Afficher ou masquer le calcul de la masse, du volume et de la masse volumique',
             overflow: 'L’eau déborderait de l’éprouvette (plus de 100 cm³). Diminuez le volume ou le niveau initial.'
@@ -1586,7 +1601,7 @@ window.SKUU_SIM = (function () {
     }
 
     // ---------- Layout: one function says where everything is ----------
-    // Drawing and (later) dragging both use it, so they always agree.
+    // Drawing and dragging both use it, so they always agree.
     // The bench runs across the bottom, and EVERYTHING stands on it:
     // the object's resting place, the balance and the cylinder, left to right.
 
@@ -1608,12 +1623,14 @@ window.SKUU_SIM = (function () {
         var bal = lab.massBalance.layout(balBox);
         // ONE size for the object everywhere. The cylinder works it out (so it matches the water
         // rise exactly), and the object keeps that size on the bench, on the balance and in the water.
-        var size = lab.graduatedCylinder.objectBox(
-            lab.graduatedCylinder.layout(cylBox), model.LIMITS.capacity, { volume: state.volume });
+        var cylLay = lab.graduatedCylinder.layout(cylBox);
+        var size = lab.graduatedCylinder.objectBox(cylLay, model.LIMITS.capacity, { volume: state.volume });
 
         return {
-            benchY: benchY, benchTop: benchTop, spot: spot, balBox: balBox, cylBox: cylBox, bal: bal,
-            objW: size.w, objH: size.h
+            benchY: benchY, benchTop: benchTop, spot: spot, balBox: balBox, cylBox: cylBox, bal: bal, cylLay: cylLay,
+            objW: size.w, objH: size.h,
+            cylObj: size,                                                // the object's box when it is in the water
+            split: { balance: w * 0.26, cylinder: w * 0.61 }             // where the three drop columns start
         };
     }
 
@@ -1648,15 +1665,39 @@ window.SKUU_SIM = (function () {
         ctx.restore();
     }
 
+    // A dashed outline around the place the object would land if it were dropped now
+    function drawDropTarget(ctx, L, target) {
+        var lab = window.SKUU_LAB;
+        var box = null;
+        if (target === model.POSITIONS.balance) {
+            box = { x: L.bal.pan.x - 8, y: L.bal.panTop - L.objH - 10, w: L.bal.pan.w + 16, h: L.objH + 14 };
+        } else if (target === model.POSITIONS.cylinder &&
+            !model.wouldOverflow(state.startLevel, state.volume, model.LIMITS.capacity)) {
+            // (no outline when the drop would be refused, which tells the learner it won't work)
+            var c = L.cylLay;
+            box = { x: c.lipLeft - 6, y: c.tubeTop - 6, w: c.lipRight - c.lipLeft + 12, h: c.baseTop - c.tubeTop + 6 };
+        }
+        if (!box) return;
+        ctx.save();
+        ctx.strokeStyle = tokens.interface.accent;
+        ctx.lineWidth = 3;
+        ctx.setLineDash([7, 5]);
+        ctx.beginPath();
+        lab.shapes.roundedRect(ctx, box.x, box.y, box.w, box.h, 8);
+        ctx.stroke();
+        ctx.restore();
+    }
+
     function draw(ctx, w, h, t) {
         var lab = window.SKUU_LAB;
         var L = sceneLayout(w, h);
-        var inCylinder = state.position === model.POSITIONS.cylinder;
+        var pos = currentPosition();
+        var inCylinder = pos === model.POSITIONS.cylinder;
 
         drawBench(ctx, L, w, h);
 
         lab.massBalance.draw(ctx, L.balBox, {
-            mass: model.balanceReading(state.position, objectMass()),
+            mass: model.balanceReading(pos, objectMass()),
             decimals: 0
         });
 
@@ -1666,12 +1707,20 @@ window.SKUU_SIM = (function () {
             object: inCylinder ? { material: state.material, volume: state.volume } : undefined
         });
 
-        if (!inCylinder) {
+        // At rest on the bench or the balance
+        if (pos === model.POSITIONS.bench || pos === model.POSITIONS.balance) {
             var r = looseObjectRect(L);
-            if (state.position === model.POSITIONS.bench) {
+            if (pos === model.POSITIONS.bench) {
                 lab.shapes.softShadow(ctx, r.x + r.w / 2, L.benchY, r.w * 0.6, Math.min(L.benchTop * 0.8, r.w * 0.15));
             }
             lab.solidObject.draw(ctx, r, { material: state.material });
+        }
+
+        // Being carried: the drop target outline, then the object under the pointer
+        if (drag) {
+            drawDropTarget(ctx, L, drag.over);
+            lab.solidObject.draw(ctx, { x: drag.cx - L.objW / 2, y: drag.cy - L.objH / 2, w: L.objW, h: L.objH },
+                { material: state.material });
         }
     }
 
@@ -1724,6 +1773,7 @@ window.SKUU_SIM = (function () {
 
     // Move the object. A drop that would overflow is refused with a message.
     function place(position) {
+        if (drag) return;                              // ignore the buttons while carrying
         if (position === POS.cylinder && model.wouldOverflow(state.startLevel, state.volume, LIM.capacity)) {
             state.message = 'overflow';
             refresh();
@@ -1733,6 +1783,102 @@ window.SKUU_SIM = (function () {
         state.message = null;
         refresh();
         api.redraw();
+    }
+
+    // ---------- Dragging ----------
+    // Pointer events cover mouse, touch and pen with one set of handlers.
+
+    var frameQueued = false;
+    // While carrying, many move events arrive. Redraw at most once per screen frame.
+    function scheduleRedraw() {
+        if (frameQueued) return;
+        if (!window.requestAnimationFrame) { api.redraw(); return; }
+        frameQueued = true;
+        window.requestAnimationFrame(function () { frameQueued = false; api.redraw(); });
+    }
+
+    // The pointer's position in canvas coordinates, plus the canvas size
+    function pointerPoint(e) {
+        var r = api.canvas.getBoundingClientRect();
+        return { x: e.clientX - r.left, y: e.clientY - r.top, w: r.width, h: r.height };
+    }
+
+    // Where the object is on screen right now (when it is not being carried)
+    function objectRectNow(L) {
+        return state.position === POS.cylinder ? L.cylObj : looseObjectRect(L);
+    }
+
+    function isOverObject(p, L) {
+        var r = objectRectNow(L);
+        var pad = 10;                                  // a little extra, so small objects are easy to grab
+        return p.x >= r.x - pad && p.x <= r.x + r.w + pad && p.y >= r.y - pad && p.y <= r.y + r.h + pad;
+    }
+
+    // Which of the three columns the object is over: the bench, the balance or the cylinder
+    function targetFor(cx, L) {
+        if (cx < L.split.balance) return POS.bench;
+        if (cx < L.split.cylinder) return POS.balance;
+        return POS.cylinder;
+    }
+
+    function onPointerDown(e) {
+        if (drag || (e.button !== undefined && e.button !== 0)) return;
+        var p = pointerPoint(e);
+        var L = sceneLayout(p.w, p.h);
+        if (!isOverObject(p, L)) return;
+
+        var r = objectRectNow(L);
+        var cx = r.x + r.w / 2;
+        var cy = r.y + r.h / 2;
+        // dx and dy remember where inside the object we grabbed it, so it does not jump
+        drag = { cx: cx, cy: cy, dx: p.x - cx, dy: p.y - cy, from: state.position, over: state.position };
+        state.message = null;
+        if (e.preventDefault) e.preventDefault();
+        if (api.canvas.setPointerCapture && e.pointerId !== undefined) api.canvas.setPointerCapture(e.pointerId);
+        api.canvas.style.cursor = 'grabbing';
+        refresh();
+        scheduleRedraw();
+    }
+
+    function onPointerMove(e) {
+        var p = pointerPoint(e);
+        var L = sceneLayout(p.w, p.h);
+        if (!drag) {
+            api.canvas.style.cursor = isOverObject(p, L) ? 'grab' : '';   // a hint that it can be picked up
+            return;
+        }
+        // Follow the pointer, but keep the whole object inside the canvas
+        drag.cx = model.clamp(p.x - drag.dx, L.objW / 2, p.w - L.objW / 2);
+        drag.cy = model.clamp(p.y - drag.dy, L.objH / 2, p.h - L.objH / 2);
+        drag.over = targetFor(drag.cx, L);
+        scheduleRedraw();
+    }
+
+    // Drop (or cancel). A cancelled or refused drop puts the object back where it came from.
+    function endDrag(cancelled) {
+        if (!drag) return;
+        var target = cancelled ? drag.from : drag.over;
+        if (target === POS.cylinder && model.wouldOverflow(state.startLevel, state.volume, LIM.capacity)) {
+            target = drag.from;
+            state.message = 'overflow';
+        } else {
+            state.message = null;
+        }
+        state.position = target;
+        drag = null;
+        api.canvas.style.cursor = '';
+        refresh();
+        api.redraw();
+    }
+
+    function bindDragging(canvas) {
+        canvas.addEventListener('pointerdown', onPointerDown);
+        canvas.addEventListener('pointermove', onPointerMove);
+        canvas.addEventListener('pointerup', function () { endDrag(false); });
+        canvas.addEventListener('pointercancel', function () { endDrag(true); });
+        document.addEventListener('keydown', function (e) {
+            if (e.key === 'Escape') endDrag(true);       // Escape drops the object back where it was
+        });
     }
 
     // ---------- Controls ----------
@@ -1793,6 +1939,8 @@ window.SKUU_SIM = (function () {
         ui.mass = buildSlider(container, 'ctl-mass', LIM.customMass, setCustomMass);
         ui.start = buildSlider(container, 'ctl-start', LIM.startLevel, setStartLevel);
         ui.position = buildButtonGroup(container, [POS.bench, POS.balance, POS.cylinder], 'data-pos', place);
+        ui.hint = el('p', 'hint');
+        container.appendChild(ui.hint);
 
         // Show calculation: a checkbox, and the box it reveals
         var check = el('label', 'check');
@@ -1865,6 +2013,8 @@ window.SKUU_SIM = (function () {
             button.setAttribute('aria-pressed', String(state.position === pos));
         });
 
+        ui.hint.textContent = t('dragHint');
+
         // Show calculation. The mass is shown to 1 decimal so the sum below adds up exactly.
         ui.calcText.textContent = t('showCalc');
         ui.calcInput.title = t('showCalcTip');
@@ -1892,6 +2042,7 @@ window.SKUU_SIM = (function () {
         init: function (shellApi) {
             api = shellApi;
             buildControls(api.controls);
+            bindDragging(api.canvas);
             refresh();
         },
         onLang: function (newLang) {
@@ -1901,7 +2052,15 @@ window.SKUU_SIM = (function () {
         draw: draw,
         reset: function () {
             state = copyOf(DEFAULTS);
+            drag = null;
+            if (api) api.canvas.style.cursor = '';
             refresh();
+        },
+        // Read-only helpers for the automatic tests. The sim itself never uses them.
+        _debug: {
+            getState: function () { return copyOf(state); },
+            isDragging: function () { return drag !== null; },
+            objectRect: function (w, h) { return objectRectNow(sceneLayout(w, h)); }
         }
     };
 })();</script>
@@ -1951,12 +2110,20 @@ window.SKUU_SIM = (function () {
   // Resize the canvas to its container and ask the sim to draw.
   // On sharp screens (dpr above 1) the canvas gets more pixels than its CSS size,
   // otherwise drawings look blurry. setTransform scales our drawing back to match.
+  var lastSize = '';
   function draw() {
     var rect = canvas.getBoundingClientRect();
     var dpr = window.devicePixelRatio || 1;
-    canvas.width = Math.round(rect.width * dpr);
-    canvas.height = Math.round(rect.height * dpr);
+    // Only resize the canvas when its size really changed. Resizing wipes it and is slow,
+    // and while an object is being dragged we draw many times a second.
+    var size = rect.width + 'x' + rect.height + '@' + dpr;
+    if (size !== lastSize) {
+      canvas.width = Math.round(rect.width * dpr);
+      canvas.height = Math.round(rect.height * dpr);
+      lastSize = size;
+    }
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    ctx.clearRect(0, 0, rect.width, rect.height);   // start each frame from a clean canvas
     // The sim draws using the width and height we give it, and the lookup function t
     if (S && S.draw) S.draw(ctx, rect.width, rect.height, t);
   }

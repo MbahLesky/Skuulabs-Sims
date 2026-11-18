@@ -44,12 +44,20 @@
   // Resize the canvas to its container and ask the sim to draw.
   // On sharp screens (dpr above 1) the canvas gets more pixels than its CSS size,
   // otherwise drawings look blurry. setTransform scales our drawing back to match.
+  var lastSize = '';
   function draw() {
     var rect = canvas.getBoundingClientRect();
     var dpr = window.devicePixelRatio || 1;
-    canvas.width = Math.round(rect.width * dpr);
-    canvas.height = Math.round(rect.height * dpr);
+    // Only resize the canvas when its size really changed. Resizing wipes it and is slow,
+    // and while an object is being dragged we draw many times a second.
+    var size = rect.width + 'x' + rect.height + '@' + dpr;
+    if (size !== lastSize) {
+      canvas.width = Math.round(rect.width * dpr);
+      canvas.height = Math.round(rect.height * dpr);
+      lastSize = size;
+    }
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    ctx.clearRect(0, 0, rect.width, rect.height);   // start each frame from a clean canvas
     // The sim draws using the width and height we give it, and the lookup function t
     if (S && S.draw) S.draw(ctx, rect.width, rect.height, t);
   }

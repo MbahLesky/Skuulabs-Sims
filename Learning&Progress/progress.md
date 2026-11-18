@@ -110,7 +110,7 @@ Tracking daily progress, architecture decisions, and learning milestones for the
 
 ---
 
-## Day 09 — Sun, Nov 15, 2026 *(Today)*
+## Day 09 — Sun, Nov 15, 2026
 **Focus:** Density Simulation Engine, Physics Model & Unit Test Suite
 
 - [x] Built the Density physics calculation engine (`simulations/physics/density/model.js`):
@@ -126,6 +126,25 @@ Tracking daily progress, architecture decisions, and learning milestones for the
   - Added real-time calculation breakdown card ($m$, $V$, $\rho$) and bilingual localization (EN/FR).
 - [x] Added control panel UI styles in `shell.css` and bench surface tokens in `tokens.js`.
 - [x] Bundled and verified the self-contained standalone simulation in `dist/density.html`.
+
+---
+
+## Day 10 — Mon, Nov 16, 2026
+**Focus:** Direct Canvas Manipulation, Pointer Drag-and-Drop & Interactive Drop Targets
+
+- [x] Implemented direct canvas drag-and-drop interaction for the solid object (`simulations/physics/density/sim.js`):
+  - Unified pointer events (`pointerdown`, `pointermove`, `pointerup`, `pointercancel`) supporting mouse, touch, and stylus input.
+  - Enabled pointer capture (`setPointerCapture`) and grab offset tracking (`dx`, `dy`) to prevent cursor snapping.
+  - Added dynamic cursor feedback (`grab` on hover, `grabbing` on drag) with padded hit-detection for touch screens.
+- [x] Created dynamic drop-zone targeting and visual landing indicators:
+  - Divided stage into 3 spatial drop columns: Bench, Balance, and Graduated Cylinder.
+  - Rendered real-time dashed drop-target outlines (`drawDropTarget`) highlighting valid landing destinations.
+  - Integrated physics-safe drop validation: automatically cancels drop and displays overflow alert if cylinder capacity would be exceeded.
+  - Added `Escape` key shortcut to cancel in-flight drags and return objects to their previous location.
+- [x] Added bilingual instruction hint (`dragHint`) in the control panel and `.hint` styling in `shell.css`.
+- [x] Exposed `_debug` telemetry hooks on `window.SKUU_SIM` for testing drag state and layout bounding rects.
+- [x] Rebuilt and validated the complete interactive simulation bundle in `dist/density.html`.
+
 
 
 

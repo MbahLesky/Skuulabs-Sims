@@ -344,3 +344,9 @@ input[type="range"].slider:disabled {
 .calc[hidden] {
     display: none;
 }
+
+.hint {
+    margin: 0;
+    font-size: 0.8rem;
+    color: var(--i-textMuted);
+}
