@@ -5,8 +5,8 @@
  *   volume    water volume in cm3 (default 0)
  *   capacity  cylinder capacity in cm3 (default 100)
  *   (meniscus and zoom arrive in a later stage)
- *  *   object    optional: { material, volume }, a solid standing in the water. The cylinder is
- *             TOLD the new water level in `volume`, it never works it out.
+ *  *   object    optional: { material, volume, lift }, a solid standing in the water. The cylinder is
+ *             TOLD the new water level in `volume`, it never works it out. Lift (optional) raises the object that many pixels off the floor, for animation
  *
  * What it does:
  *   - draws the glass and the scale inside the box it is given
@@ -257,7 +257,7 @@ window.SKUU_LAB = window.SKUU_LAB || {};
 
   // Draws the object, then a light layer of water over it, so the part under the surface
   // looks underwater and the part above the surface stays clear.
-  function drawObject(ctx, box, props) {
+    function drawObject(ctx, box, props) {
     if (!props.object) return;
     var solid = window.SKUU_LAB.solidObject;
     if (!solid) {
@@ -271,11 +271,15 @@ window.SKUU_LAB = window.SKUU_LAB || {};
     var lay = layout(box);
     var capacity = props.capacity || DEFAULT_CAPACITY;
     var ob = objectBox(lay, capacity, props.object);
+    ob.y -= props.object.lift || 0;                            // lift = pixels above the floor (0 = resting)
     if (!(ob.h >= 1)) return;                                  // too small to draw (also catches NaN)
 
     ctx.save();
     ctx.beginPath();
     cavityPath(ctx, lay);
+    // An object being lowered in from above must show above the mouth too, so the clip also
+    // covers a tall strip straight up from the opening (both shapes run clockwise, so they join).
+    ctx.rect(lay.innerLeft, lay.innerTop - 4000, lay.innerRight - lay.innerLeft, 4000);
     ctx.clip();                                                // nothing below can leave the glass
 
     solid.draw(ctx, ob, { material: props.object.material });

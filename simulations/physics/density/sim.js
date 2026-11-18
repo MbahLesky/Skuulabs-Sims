@@ -1,8 +1,10 @@
 /*
  * DENSITY SIM
  *
- * Part 3: the state, the scene, the full control panel, and dragging the object
- * (mouse, touch and pen, with the buttons as the keyboard alternative).
+ * The state, the scene, the full control panel, dragging the object (mouse, touch and pen,
+ * with the buttons as the keyboard alternative), and the animations: the fall into the
+ * cylinder with the water rising as the object goes under, and the glides onto the bench
+ * and the balance.
  * The science lives in model.js. The equipment lives in lab-components.
  * This file only holds the state, arranges the scene, and wires the controls.
  */
@@ -44,18 +46,176 @@ window.SKUU_SIM = (function () {
         return model.massFromDensity(materialData().density, state.volume);
     }
 
-    // Where the object is RIGHT NOW. While it is being carried it is in the hand, so it is
-    // not on the balance and not in the water.
-    var drag = null;   // while carrying: { cx, cy, dx, dy, from, over }
+    // Where the object is RIGHT NOW. While it is being carried, or gliding to its place,
+    // it is in the hand, so it is not on the balance and not in the water.
+    var drag = null;   // while carrying: { cx, cy, dx, dy, from, over, inTube }
+    var anim = null;   // while animating: { kind, t0, duration, from, ... }
+
     function currentPosition() {
-        return drag ? 'hand' : state.position;
+        if (drag) return 'hand';
+        var a = activeAnim();
+        if (a && lastLayout && animFrame(a, lastLayout).mode === 'hand') return 'hand';
+        return state.position;
     }
 
-    // The level the cylinder shows right now
+    // The level the cylinder shows when everything is at rest
     function waterLevel() {
-        return currentPosition() === model.POSITIONS.cylinder
+        return state.position === model.POSITIONS.cylinder
             ? model.levelAfter(state.startLevel, state.volume)
             : state.startLevel;
+    }
+
+    // ---------- Animation ----------
+    // The state always changes at once (the object IS on the balance the moment you drop it).
+    // The animation only changes what we DRAW on the way there.
+
+    var G = 2600;             // gravity for the fall, in pixels per second squared
+    var WATER_DRAG = 7.9;     // in water the object slows to a steady sinking speed of G / WATER_DRAG (about 330 px/s)
+    var WATER_LAG = 0.16;     // seconds: the water does not jump up, it flows up around the object
+    var GLIDE_MS = 180;       // gliding to a resting place
+    var HOVER_MS = 160;       // gliding to above the cylinder's mouth, before the fall
+    var SETTLE_MS = 500;      // the water wobbling after the object lands
+    var STEP = 1 / 120;       // seconds per step when the fall is worked out
+    var lastLayout = null;    // the most recent scene layout, so helpers can use it
+
+    function clock() {
+        return window.performance && window.performance.now ? window.performance.now() : Date.now();
+    }
+
+    function reducedMotion() {
+        return !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
+    }
+
+    function easeOut(p) { return 1 - (1 - p) * (1 - p); }
+
+    // The running animation, or null. An animation that has run its time is cleared here.
+    function activeAnim() {
+        if (anim && clock() - anim.t0 >= anim.duration) anim = null;
+        return anim;
+    }
+
+    function finishAnim() { anim = null; }
+
+    // How far the water has risen when the object's bottom edge is at height yb.
+    // Think of the object as a block with width w and height h in a tube of width W. Once its
+    // bottom is under the surface, the water rises by (width / W) x (the part that is under).
+    // The part under is measured from the surface AFTER it has risen, so we solve for both
+    // together: depth = (yb - surface) / (1 - k), with k = w / W. When the whole object is
+    // under, the rise is exactly the object's volume, so the end of the fall matches the scale.
+    function levelForBottom(L, yb) {
+        var lay = L.cylLay;
+        var capacity = model.LIMITS.capacity;
+        var pxPerUnit = (lay.y0 - lay.y100) / capacity;
+        var k = L.objW / (lay.innerRight - lay.innerLeft);
+        var surface = window.SKUU_LAB.graduatedCylinder.yForVolume(lay, state.startLevel, capacity);
+        var depth = Math.min(L.objH, Math.max(0, (yb - surface) / (1 - k)));
+        return state.startLevel + (k * depth) / pxPerUnit;
+    }
+
+    // The centre of the object's resting place on the bench or the balance
+    function restCentre(L) {
+        var r = looseObjectRect(L);
+        return { cx: r.x + r.w / 2, cy: r.y + r.h / 2 };
+    }
+
+    // Work out the whole fall in small steps, once, when it starts. Doing it step by step lets us
+    // include things that have no simple formula: the object slowing down in the water, and the
+    // water lagging a little behind it. Each frame then just looks up the right moment.
+    function simulateFall(L, startYb) {
+        var lay = L.cylLay;
+        var surface = window.SKUU_LAB.graduatedCylinder.yForVolume(lay, state.startLevel, model.LIMITS.capacity);
+        var yb = startYb;                                  // the object's bottom edge
+        var v = 0;                                         // speed, pixels per second, downwards
+        var level = levelForBottom(L, yb);
+        var samples = [];
+        var landedAt = null;                               // the step on which it reached the floor
+
+        for (var i = 0; i < 600; i++) {
+            samples.push({ yb: yb, level: level });
+            var drag = yb >= surface ? WATER_DRAG * v : 0;   // only the part in the water slows it
+            v += (G - drag) * STEP;
+            yb += v * STEP;
+            if (yb >= lay.innerBottom) {
+                yb = lay.innerBottom;
+                v = 0;
+                if (landedAt === null) landedAt = i + 1;
+            }
+            var target = levelForBottom(L, yb);
+            level += (target - level) * Math.min(1, STEP / WATER_LAG);   // flow up (or down) towards the target
+            if (landedAt !== null && Math.abs(target - level) < 0.02) break;
+        }
+        return { samples: samples, landedMs: (landedAt === null ? samples.length : landedAt) * STEP * 1000 };
+    }
+
+    // Where the object hovers before it falls: its bottom just above the mouth of the tube,
+    // but never so high that part of it leaves the top of the canvas.
+    function hoverCentreY(L, from, fromInTube) {
+        if (fromInTube) return from.cy;
+        var aboveMouth = L.cylLay.tubeTop - 6 - L.objH / 2;
+        return Math.max(4 + L.objH / 2, Math.min(from.cy, aboveMouth));
+    }
+
+    // What the animation looks like at this moment: the object in the hand at (cx, cy),
+    // or the object inside the tube with its bottom at yb and the water at a level.
+    function animFrame(a, L) {
+        var elapsed = clock() - a.t0;
+        var lay = L.cylLay;
+        var h = L.objH;
+
+        if (a.kind === 'glide') {
+            var to = restCentre(L);
+            var p = easeOut(Math.min(1, elapsed / a.duration));
+            return { mode: 'hand', cx: a.from.cx + (to.cx - a.from.cx) * p, cy: a.from.cy + (to.cy - a.from.cy) * p };
+        }
+
+        // The fall: glide to above the mouth (unless already in the tube), then fall
+        var hoverCy = hoverCentreY(L, a.from, a.fromInTube);
+        if (elapsed < a.glide) {
+            var q = easeOut(elapsed / a.glide);
+            return { mode: 'hand', cx: a.from.cx + (lay.cx - a.from.cx) * q, cy: a.from.cy + (hoverCy - a.from.cy) * q };
+        }
+        var ms = elapsed - a.glide;
+        var pos = Math.min(a.samples.length - 1, ms / (STEP * 1000));
+        var i = Math.floor(pos);
+        var s0 = a.samples[i];
+        var s1 = a.samples[Math.min(i + 1, a.samples.length - 1)];
+        var f = pos - i;                                                                    // between two steps
+        var since = Math.max(0, ms - a.landedMs) / 1000;                                    // seconds since landing
+        var ripple = 0.9 * Math.exp(-6 * since) * Math.sin(2 * Math.PI * 3.5 * since);      // cm3, dies away
+        return { mode: 'tube', yb: s0.yb + (s1.yb - s0.yb) * f, level: s0.level + (s1.level - s0.level) * f + ripple };
+    }
+
+    // Start moving the object to state.position, from where it is now
+    function startMotion(from, fromInTube) {
+        anim = null;
+        if (reducedMotion() || !api) return;                  // no animation: it simply is where it is
+        var r = api.canvas.getBoundingClientRect();
+        var L = sceneLayout(r.width, r.height);
+        var t0 = clock();
+
+        if (state.position === POS.cylinder) {
+            var lay = L.cylLay;
+            var hoverCy = hoverCentreY(L, from, fromInTube);
+            var glide = fromInTube ? 0 : HOVER_MS;
+            var fall = simulateFall(L, hoverCy + L.objH / 2);
+            anim = {
+                kind: 'fall', t0: t0, from: from, fromInTube: fromInTube, glide: glide,
+                samples: fall.samples, landedMs: fall.landedMs,
+                duration: glide + fall.landedMs + SETTLE_MS
+            };
+        } else {
+            anim = { kind: 'glide', t0: t0, from: from, duration: GLIDE_MS };
+        }
+        animationLoop();
+    }
+
+    // Redraw every screen frame until the animation is over
+    function animationLoop() {
+        if (!window.requestAnimationFrame) { api.redraw(); return; }
+        window.requestAnimationFrame(function () {
+            api.redraw();                                       // draw() clears the animation once it has run its time
+            if (anim) animationLoop();
+        });
     }
 
     // ---------- Words ----------
@@ -199,11 +359,33 @@ window.SKUU_SIM = (function () {
         ctx.restore();
     }
 
+    // What the cylinder shows: the water level and where the object is inside it
+    function cylinderView(L, frame) {
+        var lay = L.cylLay;
+        function inTube(yb, level) {
+            return {
+                level: level,
+                object: { material: state.material, volume: state.volume, lift: Math.max(0, lay.innerBottom - yb) }
+            };
+        }
+        if (drag) {
+            var yb = drag.cy + L.objH / 2;                    // carried by hand: the water follows the object at once
+            return drag.inTube ? inTube(yb, levelForBottom(L, yb)) : { level: state.startLevel };
+        }
+        if (frame) return frame.mode === 'tube' ? inTube(frame.yb, frame.level) : { level: state.startLevel };
+        if (state.position === POS.cylinder) {
+            return { level: waterLevel(), object: { material: state.material, volume: state.volume, lift: 0 } };
+        }
+        return { level: state.startLevel };
+    }
+
     function draw(ctx, w, h, t) {
         var lab = window.SKUU_LAB;
         var L = sceneLayout(w, h);
+        lastLayout = L;
+        var a = activeAnim();
+        var frame = a ? animFrame(a, L) : null;
         var pos = currentPosition();
-        var inCylinder = pos === model.POSITIONS.cylinder;
 
         drawBench(ctx, L, w, h);
 
@@ -212,10 +394,11 @@ window.SKUU_SIM = (function () {
             decimals: 0
         });
 
+        var view = cylinderView(L, frame);
         lab.graduatedCylinder.draw(ctx, L.cylBox, {
-            volume: waterLevel(),
+            volume: view.level,
             capacity: model.LIMITS.capacity,
-            object: inCylinder ? { material: state.material, volume: state.volume } : undefined
+            object: view.object
         });
 
         // At rest on the bench or the balance
@@ -227,10 +410,13 @@ window.SKUU_SIM = (function () {
             lab.solidObject.draw(ctx, r, { material: state.material });
         }
 
-        // Being carried: the drop target outline, then the object under the pointer
-        if (drag) {
-            drawDropTarget(ctx, L, drag.over);
-            lab.solidObject.draw(ctx, { x: drag.cx - L.objW / 2, y: drag.cy - L.objH / 2, w: L.objW, h: L.objH },
+        // In the hand: being carried (outside the tube), or gliding to its place
+        var hand = null;
+        if (drag && !drag.inTube) hand = { cx: drag.cx, cy: drag.cy };
+        else if (!drag && frame && frame.mode === 'hand') hand = { cx: frame.cx, cy: frame.cy };
+        if (drag) drawDropTarget(ctx, L, drag.over);
+        if (hand) {
+            lab.solidObject.draw(ctx, { x: hand.cx - L.objW / 2, y: hand.cy - L.objH / 2, w: L.objW, h: L.objH },
                 { material: state.material });
         }
     }
@@ -243,6 +429,7 @@ window.SKUU_SIM = (function () {
     // Called after any change. An object in the cylinder that would now overflow goes
     // back to the bench, with a message.
     function afterChange() {
+        finishAnim();                                  // a slider moved: snap any animation to its end
         if (state.position === POS.cylinder && model.wouldOverflow(state.startLevel, state.volume, LIM.capacity)) {
             state.position = POS.bench;
             state.message = 'overflow';
@@ -285,14 +472,24 @@ window.SKUU_SIM = (function () {
     // Move the object. A drop that would overflow is refused with a message.
     function place(position) {
         if (drag) return;                              // ignore the buttons while carrying
+        finishAnim();
         if (position === POS.cylinder && model.wouldOverflow(state.startLevel, state.volume, LIM.capacity)) {
             state.message = 'overflow';
             refresh();
             return;
         }
+        if (position === state.position) { refresh(); return; }
+
+        // Animate from where the object is resting now
+        var r = api.canvas.getBoundingClientRect();
+        var L = sceneLayout(r.width, r.height);
+        var rect = objectRectNow(L);
+        var from = { cx: rect.x + rect.w / 2, cy: rect.y + rect.h / 2 };
+
         state.position = position;
         state.message = null;
         refresh();
+        startMotion(from, false);
         api.redraw();
     }
 
@@ -334,6 +531,7 @@ window.SKUU_SIM = (function () {
 
     function onPointerDown(e) {
         if (drag || (e.button !== undefined && e.button !== 0)) return;
+        finishAnim();                                  // grabbing it ends any animation, wherever it got to
         var p = pointerPoint(e);
         var L = sceneLayout(p.w, p.h);
         if (!isOverObject(p, L)) return;
@@ -342,7 +540,10 @@ window.SKUU_SIM = (function () {
         var cx = r.x + r.w / 2;
         var cy = r.y + r.h / 2;
         // dx and dy remember where inside the object we grabbed it, so it does not jump
-        drag = { cx: cx, cy: cy, dx: p.x - cx, dy: p.y - cy, from: state.position, over: state.position };
+        drag = {
+            cx: cx, cy: cy, dx: p.x - cx, dy: p.y - cy, from: state.position, over: state.position,
+            inTube: state.position === POS.cylinder
+        };
         state.message = null;
         if (e.preventDefault) e.preventDefault();
         if (api.canvas.setPointerCapture && e.pointerId !== undefined) api.canvas.setPointerCapture(e.pointerId);
@@ -359,9 +560,26 @@ window.SKUU_SIM = (function () {
             return;
         }
         // Follow the pointer, but keep the whole object inside the canvas
-        drag.cx = model.clamp(p.x - drag.dx, L.objW / 2, p.w - L.objW / 2);
-        drag.cy = model.clamp(p.y - drag.dy, L.objH / 2, p.h - L.objH / 2);
-        drag.over = targetFor(drag.cx, L);
+        var cx = model.clamp(p.x - drag.dx, L.objW / 2, p.w - L.objW / 2);
+        // The object may go up past the top edge of the canvas. A tall object has to be lifted that far
+        // to clear the cylinder's mouth, and the part above the edge is simply out of view.
+        var cy = model.clamp(p.y - drag.dy, -L.objH, p.h - L.objH / 2);
+
+        // Over the tube the object goes inside it: it lines up with the tube, the water reacts to it,
+        // and it cannot go below the floor. Once its bottom is below the mouth it cannot leave
+        // sideways (the glass is in the way), so you have to lift it out first.
+        var lay = L.cylLay;
+        var half = (lay.tubeRight - lay.tubeLeft) / 2;
+        var inside = Math.abs(cx - lay.cx) <= half;
+        if (drag.inTube && cy + L.objH / 2 > lay.tubeTop) inside = true;
+        if (inside) {
+            cx = lay.cx;
+            cy = Math.min(cy, lay.innerBottom - L.objH / 2);
+        }
+        drag.inTube = inside;
+        drag.cx = cx;
+        drag.cy = cy;
+        drag.over = targetFor(cx, L);
         scheduleRedraw();
     }
 
@@ -375,10 +593,14 @@ window.SKUU_SIM = (function () {
         } else {
             state.message = null;
         }
+        // Remember where the object is, so the animation carries on from there
+        var from = { cx: drag.cx, cy: drag.cy };
+        var fromInTube = drag.inTube;
         state.position = target;
         drag = null;
         api.canvas.style.cursor = '';
         refresh();
+        startMotion(from, fromInTube && target === POS.cylinder);
         api.redraw();
     }
 
@@ -564,6 +786,7 @@ window.SKUU_SIM = (function () {
         reset: function () {
             state = copyOf(DEFAULTS);
             drag = null;
+            anim = null;
             if (api) api.canvas.style.cursor = '';
             refresh();
         },
@@ -571,6 +794,14 @@ window.SKUU_SIM = (function () {
         _debug: {
             getState: function () { return copyOf(state); },
             isDragging: function () { return drag !== null; },
+            isAnimating: function () { return activeAnim() !== null; },
+            view: function (w, h) {
+                var L = sceneLayout(w, h);
+                lastLayout = L;
+                var a = activeAnim();
+                var v = cylinderView(L, a ? animFrame(a, L) : null);
+                return { level: v.level, lift: v.object ? v.object.lift : null };
+            },
             objectRect: function (w, h) { return objectRectNow(sceneLayout(w, h)); }
         }
     };

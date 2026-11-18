@@ -145,6 +145,25 @@ Tracking daily progress, architecture decisions, and learning milestones for the
 - [x] Exposed `_debug` telemetry hooks on `window.SKUU_SIM` for testing drag state and layout bounding rects.
 - [x] Rebuilt and validated the complete interactive simulation bundle in `dist/density.html`.
 
+---
+
+## Day 11 — Wed, Nov 18, 2026 *(Today)*
+**Focus:** Fluid Dynamics Animation, Sinking Physics & Cylinder Tube Constraints
+
+- [x] Built realistic physics animation engine for object motion and fluid interaction (`simulations/physics/density/sim.js`):
+  - Gravity ($G = 2600\text{ px/s}^2$) accelerating object in air, transitioning to viscous drag in liquid (terminal sink velocity $\approx 330\text{ px/s}$).
+  - Coupled fluid displacement: liquid level dynamically rises in real-time as the object's submerged depth increases (`levelForBottom`).
+  - Added surface water settling wave after impact and smooth gliding motions to the bench and balance.
+- [x] Implemented physical tube constraints during direct drag:
+  - Object snaps to cylinder centerline upon entering mouth and cannot pass through glass sidewalls while inside.
+  - Allowed object to be lifted above the top canvas edge to clear the cylinder mouth.
+- [x] Enhanced Graduated Cylinder component (`packages/lab-components/glassware/graduated-cylinder.js`):
+  - Added `lift` property to position objects at arbitrary heights off the floor during animation.
+  - Extended cavity clipping path upward so objects lowering into the cylinder mouth render continuously without clipping artifacts.
+- [x] Supported `prefers-reduced-motion` accessibility checks to bypass animations when requested.
+- [x] Rebuilt and validated the updated standalone simulation in `dist/density.html`.
+
+
 
 
 
