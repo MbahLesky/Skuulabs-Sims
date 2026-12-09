@@ -1,6 +1,8 @@
 // build.js: builds one sim, or the showcase page, into a single offline HTML file.
 //   node build.js density       ->  dist/density.html
 //   node build.js --showcase    ->  dist/showcase.html
+//   node build.js --all         ->  every sim, the showcase and the index
+// Every build also rewrites dist/index.html, the page that links to everything built.
 // No dependencies: it only uses the two modules that ship with Node.
 
 const fs = require('fs');
@@ -100,6 +102,27 @@ function writeOutput(name, html) {
 
 // ---------- Building a sim ----------
 
+// Every sim folder: simulations/<subject>/<slug>, as { subject, slug, dir }
+function listSims() {
+  const simsDir = path.join(root, 'simulations');
+  return fs.readdirSync(simsDir, { withFileTypes: true })
+    .filter(entry => entry.isDirectory())
+    .flatMap(subject => fs.readdirSync(path.join(simsDir, subject.name), { withFileTypes: true })
+      .filter(entry => entry.isDirectory())
+      .map(entry => ({ subject: subject.name, slug: entry.name, dir: path.join(simsDir, subject.name, entry.name) })))
+    .filter(sim => fs.existsSync(path.join(sim.dir, 'sim.config.js')))
+    .sort((a, b) => (a.subject + a.slug).localeCompare(b.subject + b.slug));
+}
+
+// sim.config.js is written for the browser (it assigns to window), so we run it here
+// against a stand-in window object, only to read its values.
+function readConfig(simDir) {
+  const fakeWindow = {};
+  new Function('window', fs.readFileSync(path.join(simDir, 'sim.config.js'), 'utf8'))(fakeWindow);
+  if (!fakeWindow.SKUU_CONFIG) fail('sim.config.js must set window.SKUU_CONFIG');
+  return fakeWindow.SKUU_CONFIG;
+}
+
 // Look for simulations/<subject>/<slug>. Fail if there are none or more than one.
 function findSimDir(slug) {
   const simsDir = path.join(root, 'simulations');
@@ -115,12 +138,7 @@ function buildSim(slug) {
   const simDir = findSimDir(slug);
   const readSim = fileName => fs.readFileSync(path.join(simDir, fileName), 'utf8');
 
-  // sim.config.js is written for the browser (it assigns to window), so we run it here
-  // against a stand-in window object, only to read its components list.
-  const fakeWindow = {};
-  new Function('window', readSim('sim.config.js'))(fakeWindow);
-  const config = fakeWindow.SKUU_CONFIG;
-  if (!config) fail('sim.config.js must set window.SKUU_CONFIG');
+  const config = readConfig(simDir);
 
     // Everything in lab-components/core is always included, so sims never list it
   const coreFiles = listJsFiles(path.join(COMPONENTS_DIR, 'core'));
@@ -166,9 +184,66 @@ function buildShowcase() {
   writeOutput('showcase', html);
 }
 
+// ---------- Building the index ----------
+
+// Text that goes inside HTML must not be read as HTML: "<" would start a tag
+function escapeHtml(text) {
+  return String(text).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
+}
+
+// One link card. href is a plain relative link, so the page also works from a phone's storage.
+function card(href, title, titleFr, description) {
+  return `<li><a class="card" href="${escapeHtml(href)}">` +
+    `<strong>${escapeHtml(title)}</strong>` +
+    (titleFr ? `<span class="fr">${escapeHtml(titleFr)}</span>` : '') +
+    (description ? `<span class="desc">${escapeHtml(description)}</span>` : '') +
+    `</a></li>`;
+}
+
+// The index lists only pages that exist in dist, so it never links to a missing file.
+// Sims are grouped by subject, with the names from each sim.config.js.
+function buildIndex() {
+  const distDir = path.join(root, 'dist');
+  const isBuilt = name => fs.existsSync(path.join(distDir, name + '.html'));
+
+  const bySubject = {};
+  listSims().filter(sim => isBuilt(sim.slug)).forEach(sim => {
+    const config = readConfig(sim.dir);
+    const key = config.subject ? config.subject.en + ' · ' + config.subject.fr : sim.subject;
+    (bySubject[key] = bySubject[key] || []).push(
+      card(sim.slug + '.html', config.title.en, config.title.fr, config.description && config.description.en));
+  });
+
+  const subjects = Object.keys(bySubject);
+  const simList = subjects.length === 0
+    ? '<p class="empty">No simulation built yet. Run: node build.js &lt;slug&gt;</p>'
+    : subjects.map(subject => `<section class="group"><h2>${escapeHtml(subject)}</h2>` +
+        `<ul class="cards">${bySubject[subject].join('')}</ul></section>`).join('\n');
+
+  const devList = isBuilt('showcase')
+    ? `<ul class="cards">${card('showcase.html', 'Component showcase', 'Vitrine des composants', 'Every token, material and component in the shared library.')}</ul>`
+    : '<p class="empty">Not built yet. Run: node build.js --showcase</p>';
+
+  const html = fillTemplate(read('packages/index/index.html'), {
+    TITLE: 'Skuulabs',
+    TOKENS_CSS: tokensToCss(),
+    INDEX_CSS: read('packages/index/index.css'),
+    SIM_LIST: simList,
+    DEV_LIST: devList,
+    BUILT_ON: new Date().toISOString().slice(0, 10)
+  });
+
+  checkOffline(html);
+  writeOutput('index', html);
+}
+
 // ---------- Start here ----------
 
 const arg = process.argv[2];
-if (!arg) fail('Usage: node build.js <sim-slug>   or   node build.js --showcase');
-if (arg === '--showcase') buildShowcase();
-else buildSim(arg);
+if (!arg) fail('Usage: node build.js <sim-slug>   or   --showcase   or   --index   or   --all');
+if (arg === '--all') {
+  listSims().forEach(sim => buildSim(sim.slug));
+  buildShowcase();
+} else if (arg === '--showcase') buildShowcase();
+else if (arg !== '--index') buildSim(arg);
+buildIndex();   // always last, so it sees everything that was just built
