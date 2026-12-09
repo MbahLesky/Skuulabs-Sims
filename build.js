@@ -174,6 +174,20 @@ function findSimDir(slug) {
   return matches[0];
 }
 
+// A sim's code is sim.js, or, for a bigger sim, its parts plus sim.js. The parts are listed in
+// sim.config.js (parts: ['state.js', ...]) and joined, in that order and with sim.js last, into
+// ONE function: they share their variables, and nothing leaks into the page.
+function simCode(simDir, config) {
+  const sim = fs.readFileSync(path.join(simDir, 'sim.js'), 'utf8');
+  if (!config.parts) return sim;
+  const parts = config.parts.map(name => {
+    const file = path.join(simDir, 'parts', name);
+    if (!fs.existsSync(file)) fail(`Part "${name}" not found. Expected: ${path.relative(root, file)}`);
+    return `// ----- part: ${name} -----\n` + fs.readFileSync(file, 'utf8');
+  });
+  return '(function () {\n' + parts.join('\n') + '\n// ----- sim.js -----\n' + sim + '\n})();';
+}
+
 function buildSim(slug) {
   const simDir = findSimDir(slug);
   const readSim = fileName => fs.readFileSync(path.join(simDir, fileName), 'utf8');
@@ -198,8 +212,8 @@ function buildSim(slug) {
     TOKENS_JS: tokensToJs(),
     COMPONENTS_JS: joinComponents(coreFiles.concat(files)),   // core helpers first, always
     CONFIG: readSim('sim.config.js'),
-        // model.js (the science) goes before sim.js, if the sim has one
-    SIM_JS: (fs.existsSync(path.join(simDir, 'model.js')) ? readSim('model.js') + '\n' : '') + readSim('sim.js'),
+        // model.js (the science) goes first, if the sim has one, then the sim's code
+    SIM_JS: (fs.existsSync(path.join(simDir, 'model.js')) ? readSim('model.js') + '\n' : '') + simCode(simDir, config),
     SHELL_JS: read('packages/shell/shell.js')
   });
 
