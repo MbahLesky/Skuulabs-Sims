@@ -18,8 +18,70 @@
     volume:     { min: 5,  max: 50,  step: 1 }, // object volume, cm3
     startLevel: { min: 20, max: 60,  step: 1, default: 50 }, // starting water level, cm3
     customMass: { min: 10, max: 500 },          // mass range for Custom objects, g
-    customMinDensity: 1.1                       // Custom objects must sink: density at least this, g/cm3
+    customMinDensity: 1.1,                      // Custom objects must sink: density at least this, g/cm3
+    water:      { min: 0,  max: 100, step: 1 }, // water the learner can put in the cylinder, cm3
+    flow:       { min: 0,  max: 10,  step: 0.5 }, // how fast the tap runs, cm3 per second
+    catchCapacity: 100                          // the catch beaker holds this much, cm3
   };
+
+  // ---------- The tap, the overflow and the catch beaker (v1.1) ----------
+
+  // The most water the cylinder can hold. With the object inside, it takes up some of the room.
+  function maxWater(objectVolume, objectInside, capacity) {
+    var limit = capacity === undefined ? LIMITS.capacity : capacity;
+    return objectInside ? limit - objectVolume : limit;
+  }
+
+  // Run the tap for dt seconds at flow cm3/s. Water goes into the cylinder until it is full;
+  // the rest pours over the lip into the catch beaker, until that is full too.
+  // Returns the new amounts, plus:
+  //   overflowing  water is going over the lip right now
+  //   catchFull    water is overflowing and the catch beaker has no room left for it, so the sim
+  //                should close the tap. A full beaker alone is not enough: while the cylinder
+  //                still has room, the tap can run.
+  function pour(water, caught, flow, dt, max, catchCapacity) {
+    var added = Math.max(0, flow) * Math.max(0, dt);
+    var inCylinder = Math.min(max, water + added);
+    var over = Math.max(0, water + added - inCylinder);
+    var limit = catchCapacity === undefined ? LIMITS.catchCapacity : catchCapacity;
+    var newCaught = Math.min(limit, caught + over);
+    return {
+      water: Math.max(water, inCylinder),     // the tap never takes water away
+      caught: newCaught,
+      overflowing: over > 0,
+      catchFull: over > 0 && newCaught >= limit
+    };
+  }
+
+  // Something just went into the cylinder (an object, or a bigger one). If the water would now
+  // rise above the brim, the extra spills into the catch beaker straight away.
+  // objectVolume is what is in the water (0 if nothing). Returns the new amounts and how much
+  // spilled. If the beaker cannot take it all, the rest is lost on the bench.
+  function spill(water, caught, objectVolume, brim, catchCapacity) {
+    var extra = Math.max(0, water + objectVolume - brim);
+    var limit = catchCapacity === undefined ? LIMITS.catchCapacity : catchCapacity;
+    return {
+      water: water - extra,
+      caught: Math.min(limit, caught + extra),
+      spilled: extra
+    };
+  }
+
+  // The level the scale shows with the object standing on the floor of the cylinder.
+  // k is the share of the inside width the object fills (0 to 1), from the drawing.
+  // In "scale units" the object is volume / k tall. If the water covers it, the level is
+  // simply water + volume. If not, the water only rises around it: the water fills
+  // (1 - k) of the width, so level = water / (1 - k).
+  function levelWithObject(water, volume, k) {
+    var objectHeight = volume / k;
+    if (water + volume >= objectHeight) return water + volume;
+    return water / (1 - k);
+  }
+
+  // True when the water covers the whole object, so "level after - level before" is its volume
+  function isCovered(water, volume, k) {
+    return water + volume >= volume / k;
+  }
 
   // Where the object can be
   var POSITIONS = { bench: 'bench', balance: 'balance', cylinder: 'cylinder' };
@@ -143,7 +205,12 @@
     wouldOverflow: wouldOverflow,
     minCustomMass: minCustomMass,
     clampCustomMass: clampCustomMass,
-    balanceReading: balanceReading
+    balanceReading: balanceReading,
+    maxWater: maxWater,
+    pour: pour,
+    spill: spill,
+    levelWithObject: levelWithObject,
+    isCovered: isCovered
   };
 
   // In Node, hand the model to whoever require()d us. In the browser, put it on window.

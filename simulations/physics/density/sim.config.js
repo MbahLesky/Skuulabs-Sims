@@ -14,13 +14,16 @@ window.SKUU_CONFIG = {
         en: 'Explore density by measuring the mass and volume of different objects.',
         fr: 'Explorez la masse volumique en mesurant la masse et le volume de différents objets.'
     },
-    version: '1.0.0',
+    version: '1.1.0',
     // The build includes only these (plus everything in core). Water and the solid object are
     // listed because the cylinder and the balance call them.
     components: [
         'glassware/graduated-cylinder',
         'materials/water',
         'materials/solid-object',
-        'measurement/mass-balance'
+        'measurement/mass-balance',
+        'fittings/tap',
+        'glassware/beaker',
+        'measurement/meniscus-lens'
     ]
 };
