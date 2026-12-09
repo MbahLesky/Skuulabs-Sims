@@ -249,7 +249,11 @@ window.SKUU_SIM = (function () {
             showCalc: 'Show calculation',
             showCalcTip: 'Show or hide the calculation of mass, volume and density',
             overflow: 'The water would overflow the cylinder (above 100 cm³). Lower the volume or the starting level.',
-            lockedNote: 'Your experiment has chosen the object and the water level.'
+            lockedNote: 'Your experiment has chosen the object and the water level.',
+            whereBench: 'The object is on the bench.',
+            whereBalance: 'The object is on the balance.',
+            whereCylinder: 'The object is in the cylinder.',
+            readings: 'Balance: {mass} g. Water level: {level} cm³.'
         },
         fr: {
             material: 'Matériau',
@@ -271,7 +275,11 @@ window.SKUU_SIM = (function () {
             showCalc: 'Afficher le calcul',
             showCalcTip: 'Afficher ou masquer le calcul de la masse, du volume et de la masse volumique',
             overflow: 'L’eau déborderait de l’éprouvette (plus de 100 cm³). Diminuez le volume ou le niveau initial.',
-            lockedNote: 'Votre expérience a choisi l’objet et le niveau d’eau.'
+            lockedNote: 'Votre expérience a choisi l’objet et le niveau d’eau.',
+            whereBench: 'L’objet est sur la paillasse.',
+            whereBalance: 'L’objet est sur la balance.',
+            whereCylinder: 'L’objet est dans l’éprouvette.',
+            readings: 'Balance : {mass} g. Niveau d’eau : {level} cm³.'
         }
     };
 
@@ -715,6 +723,13 @@ window.SKUU_SIM = (function () {
         ui.message.setAttribute('role', 'status');
         ui.message.setAttribute('aria-live', 'polite');
         container.appendChild(ui.message);
+
+        // A second live region, hidden from the eye, for the readings after a move.
+        // Kept apart from ui.message so a reading never wipes out a refusal (or the reverse).
+        ui.announce = el('p', 'sr-only');
+        ui.announce.setAttribute('role', 'status');
+        ui.announce.setAttribute('aria-live', 'polite');
+        container.appendChild(ui.announce);
     }
 
     // Put a value and its words on a slider
@@ -726,6 +741,18 @@ window.SKUU_SIM = (function () {
         slider.input.title = t(tipKey);
         slider.input.setAttribute('aria-valuetext', text);
     }
+
+    // The scene in words, for screen readers: only what a sighted learner can SEE.
+    // The balance display and the water level on the scale, rounded as they are shown.
+    // Never the object's volume or mass: in locked mode those are what the learner must find.
+    function describeScene(t) {
+        var where = 'where' + state.position.charAt(0).toUpperCase() + state.position.slice(1);
+        var reading = model.balanceReading(state.position, objectMass());
+        return t(where) + ' ' + t('readings')
+            .replace('{mass}', fmt(Math.round(reading), 0))
+            .replace('{level}', fmt(Math.round(waterLevel()), 0));
+    }
+    var announcedPosition = null;   // the position we last told the screen reader about
 
     // Rewrite every label, tooltip and state from the current language and state
     function refresh() {
@@ -794,6 +821,15 @@ window.SKUU_SIM = (function () {
         }
 
         ui.message.textContent = state.message ? t(state.message) : '';
+
+        // The canvas is a picture, so a screen reader only gets its label. Keep the label
+        // up to date with the readings, and announce them when the object moves.
+        var scene = describeScene(t);
+        api.canvas.setAttribute('aria-label', t('canvasLabel') + '. ' + scene);
+        if (announcedPosition !== null && announcedPosition !== state.position) {
+            ui.announce.textContent = scene;
+        }
+        announcedPosition = state.position;
     }
 
     // ---------- What the shell calls ----------
