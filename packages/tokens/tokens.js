@@ -30,6 +30,9 @@ module.exports = {
     balanceDigits:   '#7CF2B8',
     benchTop:   '#E6D8BF',
     benchFront: '#CDB992',
+    tapMetal:     '#DCE2E8',
+    tapMetalSide: '#9AA6B3',
+    tapHandle:    '#1E5FA8',
   },
 
   interface: {

@@ -52,7 +52,7 @@
     { name: 'Large',  w: 220, h: 440 }
   ];
   var PAD = 8;                               // space between the canvas edge and the box
-  var CATEGORY_ORDER = ['glassware', 'materials', 'measurement', 'interaction'];
+  var CATEGORY_ORDER = ['glassware', 'fittings', 'materials', 'measurement', 'interaction'];
 
   // One entry per canvas: a function that paints it. Re-run when the checkbox changes.
   var paintJobs = [];

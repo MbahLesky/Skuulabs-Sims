@@ -1,0 +1,223 @@
+/*
+ * TAP: contract
+ *
+ * A lab tap mounted on a wall bracket: a valve body with a lever handle, and a curved spout
+ * that leaves the body wide and bends smoothly down to a narrow mouth.
+ * When it is open, a stream of the shared water falls from the nozzle.
+ *
+ * Inputs (props):
+ *   open       how far the tap is open, from 0 (closed) to 1 (fully open). Default 0.
+ *   streamToY  where the stream ends (y in pixels), for example the water surface in a
+ *              container below. Default: the bottom of the box.
+ *
+ * What it does:
+ *   - draws the tap at the top of its box, and the stream below it
+ *   - layout(box) says where the nozzle mouth is, so a sim can put a container under it
+ *   - drawStream() and drawTap() are separate, so a sim can draw the stream INSIDE a
+ *     container (between the glass back and front) and the tap on top of everything
+ *
+ * What it does NOT do:
+ *   - no physics. It never knows a flow rate in cm3/s or how much water has come out.
+ *     The sim turns its flow rate into "open" and decides where the stream lands.
+ *   - no fixed pixel sizes. The tap is designed on a 72 x 60 grid and scaled to the box.
+ */
+window.SKUU_LAB = window.SKUU_LAB || {};
+
+(function () {
+  // The tap is designed on a 72 x 60 grid, then scaled to fit the box. x grows to the right,
+  // y grows downward. The handle points straight up when closed, so the top of the grid is
+  // room for it: nothing may be drawn outside the box.
+  var DESIGN = { w: 72, h: 60 };
+  var D = {
+    plate:  { x: 4,  y: 20, w: 10, h: 34, r: 2 },   // the wall bracket
+    body:   { x: 14, y: 30, w: 26, h: 16, r: 4 },   // the valve housing
+    // The spout: wide where it leaves the body, narrow at the mouth. Each curve is a
+    // cubic Bezier: a start point, two "pull" points that bend the line, and an end point.
+    spout: {
+      top:    [[34, 32], [54, 32], [66, 38], [66, 48]],   // over the top and round to the right side
+      right:  [66, 56],                                   // down the right side to the mouth
+      left:   [58, 56],                                   // across the mouth
+      under:  [[58, 50], [58, 45], [50, 46], [34, 45]]    // up the left side and back under to the body
+    },
+    lip:    { x: 56, y: 55, w: 12, h: 4,  r: 1.5 }, // the ring at the mouth
+    pivot:  { x: 27, y: 30 },                       // where the handle turns
+    handle: { len: 16, w: 4.5 },
+    mouthW: 6                                       // inside width of the nozzle mouth
+  };
+  // The handle turns from straight up (closed) towards the wall, the start of the tap (open).
+  // Angles are in degrees, measured the canvas way: 0 points right, -90 points up, -180 left.
+  var CLOSED_ANGLE = -90;
+  var OPEN_ANGLE = -170;
+
+  function clamp01(v) {
+    v = Number(v);
+    return isFinite(v) ? Math.max(0, Math.min(1, v)) : 0;
+  }
+
+  // All positions in pixels, calculated from the box. Pure maths, no drawing.
+  // The tap sits at the top of the box, centred; the rest of the box is room for the stream.
+  function layout(box) {
+    var s = Math.min(box.w / DESIGN.w, (box.h * 0.6) / DESIGN.h);
+    var ox = box.x + (box.w - DESIGN.w * s) / 2;
+    var oy = box.y;
+
+    function px(r) {
+      return { x: ox + r.x * s, y: oy + r.y * s, w: r.w * s, h: r.h * s, r: (r.r || 0) * s };
+    }
+
+    var lip = px(D.lip);
+    function pt(q) { return { x: ox + q[0] * s, y: oy + q[1] * s }; }
+    var S = D.spout;
+    return {
+      scale: s,
+      plate: px(D.plate),
+      spout: {
+        top: S.top.map(pt), right: pt(S.right), left: pt(S.left), under: S.under.map(pt)
+      },
+      body: px(D.body),
+      lip: lip,
+      pivot: { x: ox + D.pivot.x * s, y: oy + D.pivot.y * s },
+      handle: { len: D.handle.len * s, w: D.handle.w * s },
+      mouth: { x: lip.x + lip.w / 2, y: lip.y + lip.h, w: D.mouthW * s }   // where the water leaves
+    };
+  }
+
+  // A metal part: lighter on the lit side, darker on the far side, with an outline.
+  // vertical = true shades left to right (for upright parts), false shades top to bottom.
+  function metal(ctx, r, vertical) {
+    var t = window.SKUU_TOKENS.apparatus;
+    var shapes = window.SKUU_LAB.shapes;
+    var g = vertical
+      ? ctx.createLinearGradient(r.x, 0, r.x + r.w, 0)
+      : ctx.createLinearGradient(0, r.y, 0, r.y + r.h);
+    g.addColorStop(0, t.tapMetal);
+    g.addColorStop(1, t.tapMetalSide);
+    ctx.beginPath();
+    if (r.r) shapes.roundedRect(ctx, r.x, r.y, r.w, r.h, r.r);
+    else ctx.rect(r.x, r.y, r.w, r.h);
+    ctx.fillStyle = g;
+    ctx.fill();
+    ctx.stroke();
+  }
+
+  // The spout as ONE outline, so there is no seam anywhere along it
+  function drawSpout(ctx, p) {
+    var t = window.SKUU_TOKENS.apparatus;
+    var a = p.top, b = p.under;
+    var g = ctx.createLinearGradient(a[0].x, a[0].y, p.right.x, p.right.y);
+    g.addColorStop(0, t.tapMetal);
+    g.addColorStop(1, t.tapMetalSide);
+    ctx.beginPath();
+    ctx.moveTo(a[0].x, a[0].y);
+    ctx.bezierCurveTo(a[1].x, a[1].y, a[2].x, a[2].y, a[3].x, a[3].y);
+    ctx.lineTo(p.right.x, p.right.y);
+    ctx.lineTo(p.left.x, p.left.y);
+    ctx.lineTo(b[0].x, b[0].y);
+    ctx.bezierCurveTo(b[1].x, b[1].y, b[2].x, b[2].y, b[3].x, b[3].y);
+    ctx.closePath();
+    ctx.fillStyle = g;
+    ctx.fill();
+    ctx.stroke();
+  }
+
+  // The falling water. It narrows a little as it falls, because it speeds up.
+  // Its width at the mouth grows with the square root of how open the tap is,
+  // so a small opening still shows a visible thread of water.
+  function drawStream(ctx, L, open, toY) {
+    var t = window.SKUU_TOKENS.apparatus;
+    open = clamp01(open);
+    var top = L.mouth.y;
+    if (open <= 0 || toY <= top) return;
+
+    var wTop = L.mouth.w * Math.sqrt(open);
+    var wBottom = wTop * 0.7;
+    var cx = L.mouth.x;
+
+    ctx.save();
+    var g = ctx.createLinearGradient(cx - wTop / 2, 0, cx + wTop / 2, 0);
+    g.addColorStop(0, t.water);
+    g.addColorStop(1, t.waterDeep);
+    ctx.globalAlpha = 0.9;
+    ctx.fillStyle = g;
+    ctx.beginPath();
+    ctx.moveTo(cx - wTop / 2, top);
+    ctx.lineTo(cx + wTop / 2, top);
+    ctx.lineTo(cx + wBottom / 2, toY);
+    ctx.lineTo(cx - wBottom / 2, toY);
+    ctx.closePath();
+    ctx.fill();
+
+    // A thin light streak down the left side, so the stream reads as water, not a blue bar
+    ctx.globalAlpha = 0.7;
+    ctx.strokeStyle = t.glassHighlight;
+    ctx.lineWidth = Math.max(0.75, wTop * 0.15);
+    ctx.beginPath();
+    ctx.moveTo(cx - wTop * 0.2, top);
+    ctx.lineTo(cx - wBottom * 0.2, toY);
+    ctx.stroke();
+    ctx.restore();
+  }
+
+  // The tap itself, without the stream
+  function drawTap(ctx, L, open) {
+    var t = window.SKUU_TOKENS.apparatus;
+    var shapes = window.SKUU_LAB.shapes;
+    var lw = parseFloat(t.outlineWidth) * 0.75;
+
+    ctx.save();
+    ctx.lineJoin = 'round';
+    ctx.strokeStyle = t.glassOutline;
+    ctx.lineWidth = lw;
+
+    // Back to front: spout, bracket, body (covers the spout's root), lip, then the handle on top.
+    // The handle is drawn last, so when it turns towards the wall it lies over the bracket.
+    drawSpout(ctx, L.spout);
+    metal(ctx, L.plate, true);
+    metal(ctx, L.body, false);
+    metal(ctx, L.lip, false);
+
+    // The handle, so a learner can see how open the tap is
+    var angle = (CLOSED_ANGLE + (OPEN_ANGLE - CLOSED_ANGLE) * clamp01(open)) * Math.PI / 180;
+    var h = L.handle;
+    ctx.save();
+    ctx.translate(L.pivot.x, L.pivot.y);
+    ctx.rotate(angle);
+    ctx.beginPath();
+    shapes.roundedRect(ctx, 0, -h.w / 2, h.len, h.w, h.w / 2);
+    ctx.fillStyle = t.tapHandle;
+    ctx.fill();
+    ctx.stroke();
+    ctx.restore();
+
+    // The pivot cap, drawn last so it covers the end of the handle
+    ctx.beginPath();
+    ctx.arc(L.pivot.x, L.pivot.y, h.w * 0.8, 0, 2 * Math.PI);
+    ctx.fillStyle = t.tapMetalSide;
+    ctx.fill();
+    ctx.stroke();
+    ctx.restore();
+  }
+
+  function draw(ctx, box, props) {
+    var L = layout(box);
+    var toY = props.streamToY === undefined ? box.y + box.h : props.streamToY;
+    drawStream(ctx, L, props.open, toY);   // first, so the nozzle lip covers its top edge
+    drawTap(ctx, L, props.open);
+  }
+
+  window.SKUU_LAB.tap = {
+    title: 'Tap',
+    category: 'fittings',
+    description: 'Lab tap with a lever handle. Inputs: open (0 to 1), streamToY. Draws the shared water as its stream.',
+    layout: layout,
+    drawStream: drawStream,
+    drawTap: drawTap,
+    draw: draw,
+    specimens: [
+      { label: 'Closed',        props: { open: 0 } },
+      { label: 'A little open', props: { open: 0.1 } },
+      { label: 'Half open',     props: { open: 0.5 } },
+      { label: 'Fully open',    props: { open: 1 } }
+    ]
+  };
+})();
