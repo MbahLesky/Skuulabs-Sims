@@ -341,8 +341,10 @@ input[type="range"].slider:disabled {
     margin: 2px 0;
 }
 
-.calc[hidden] {
-    display: none;
+/* The hidden attribute must always win. Without this, any rule that sets display
+   (like display: flex on .group) would keep a "hidden" element on screen. */
+[hidden] {
+    display: none !important;
 }
 
 .hint {

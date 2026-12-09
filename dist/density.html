@@ -393,8 +393,10 @@ input[type="range"].slider:disabled {
     margin: 2px 0;
 }
 
-.calc[hidden] {
-    display: none;
+/* The hidden attribute must always win. Without this, any rule that sets display
+   (like display: flex on .group) would keep a "hidden" element on screen. */
+[hidden] {
+    display: none !important;
 }
 
 .hint {
@@ -1469,8 +1471,61 @@ window.SKUU_CONFIG = {
     return position === POSITIONS.balance ? mass : 0;
   }
 
+  // Turn the raw parameters from the app or the URL into safe values for the sim.
+  // raw may hold: material, volume, startLevel, mass (Custom only), locked. Anything may be
+  // missing, a string (from the URL), or wrong. materialIds is the list of known materials.
+  // Each value is checked on its own: a bad value falls back to its default instead of
+  // breaking the sim. A number out of range is clamped into range.
+  // Returns { material, volume, startLevel, customMass, locked, warnings }.
+  function normaliseParams(raw, materialIds, defaults) {
+    raw = raw || {};
+    var out = {
+      material: defaults.material,
+      volume: defaults.volume,
+      startLevel: defaults.startLevel,
+      customMass: defaults.customMass,
+      locked: false,
+      warnings: []
+    };
+
+    // A number from the app (20) or from the URL ("20"). Returns null when there is none.
+    function numberOf(value) {
+      if (value === undefined || value === null || value === '') return null;
+      var n = Number(value);
+      return isFinite(n) ? n : null;
+    }
+
+    if (raw.material !== undefined) {
+      if (materialIds.indexOf(raw.material) !== -1) out.material = raw.material;
+      else out.warnings.push('unknown material "' + raw.material + '"');
+    }
+
+    var volume = numberOf(raw.volume);
+    if (volume !== null) out.volume = clamp(Math.round(volume), LIMITS.volume.min, LIMITS.volume.max);
+
+    var start = numberOf(raw.startLevel);
+    if (start !== null) out.startLevel = clamp(Math.round(start), LIMITS.startLevel.min, LIMITS.startLevel.max);
+
+    var mass = numberOf(raw.mass);
+    if (mass !== null) out.customMass = mass;
+    out.customMass = clampCustomMass(out.customMass, out.volume);   // must sink, and stay in range
+
+    // An assigned object that cannot go into the water would make the experiment impossible,
+    // so the starting level is lowered until it fits. With volume at most 50, the level
+    // never needs to go below 50, so it stays inside its own range.
+    if (wouldOverflow(out.startLevel, out.volume)) {
+      out.startLevel = LIMITS.capacity - out.volume;
+      out.warnings.push('starting level lowered to ' + out.startLevel + ' so the object fits');
+    }
+
+    // locked is true from the app, or "1" / "true" from the URL
+    out.locked = raw.locked === true || raw.locked === 'true' || raw.locked === '1' || raw.locked === 1;
+    return out;
+  }
+
   var model = {
     LIMITS: LIMITS,
+    normaliseParams: normaliseParams,
     POSITIONS: POSITIONS,
     clamp: clamp,
     roundTo: roundTo,
@@ -1521,6 +1576,14 @@ window.SKUU_SIM = (function () {
         message: null                                // key of a message to show, or null
     };
     var state = copyOf(DEFAULTS);
+
+    // What Restore defaults goes back to. Normally DEFAULTS, but an experiment can assign
+    // its own object and water level through the parameters (see init).
+    var startState = copyOf(DEFAULTS);
+
+    // Locked mode: the experiment chose the object, so the learner cannot change it.
+    // They can still move it (bench, balance, cylinder) and read the instruments.
+    var locked = false;
 
     function copyOf(obj) {
         var copy = {};
@@ -1733,7 +1796,8 @@ window.SKUU_SIM = (function () {
             dragHint: 'Drag the object onto the balance or into the cylinder, or use the buttons.',
             showCalc: 'Show calculation',
             showCalcTip: 'Show or hide the calculation of mass, volume and density',
-            overflow: 'The water would overflow the cylinder (above 100 cm³). Lower the volume or the starting level.'
+            overflow: 'The water would overflow the cylinder (above 100 cm³). Lower the volume or the starting level.',
+            lockedNote: 'Your experiment has chosen the object and the water level.'
         },
         fr: {
             material: 'Matériau',
@@ -1754,7 +1818,8 @@ window.SKUU_SIM = (function () {
             dragHint: 'Faites glisser l’objet sur la balance ou dans l’éprouvette, ou utilisez les boutons.',
             showCalc: 'Afficher le calcul',
             showCalcTip: 'Afficher ou masquer le calcul de la masse, du volume et de la masse volumique',
-            overflow: 'L’eau déborderait de l’éprouvette (plus de 100 cm³). Diminuez le volume ou le niveau initial.'
+            overflow: 'L’eau déborderait de l’éprouvette (plus de 100 cm³). Diminuez le volume ou le niveau initial.',
+            lockedNote: 'Votre expérience a choisi l’objet et le niveau d’eau.'
         }
     };
 
@@ -1934,6 +1999,7 @@ window.SKUU_SIM = (function () {
     }
 
     function setMaterial(id) {
+        if (locked) return;   // the controls are hidden, but never trust that alone
         if (id === state.material) return;
         // Switching to Custom starts from the mass the object has now, so nothing jumps
         if (id === 'custom') state.customMass = model.clampCustomMass(Math.round(objectMass()), state.volume);
@@ -1942,22 +2008,26 @@ window.SKUU_SIM = (function () {
     }
 
     function setVolume(value) {
+        if (locked) return;   // the controls are hidden, but never trust that alone
         state.volume = model.clamp(Math.round(value), LIM.volume.min, LIM.volume.max);
         if (state.material === 'custom') state.customMass = model.clampCustomMass(state.customMass, state.volume);
         afterChange();
     }
 
     function setCustomMass(value) {
+        if (locked) return;   // the controls are hidden, but never trust that alone
         state.customMass = model.clampCustomMass(value, state.volume);   // too light? raised so it sinks
         afterChange();
     }
 
     function setStartLevel(value) {
+        if (locked) return;   // the controls are hidden, but never trust that alone
         state.startLevel = model.clamp(Math.round(value), LIM.startLevel.min, LIM.startLevel.max);
         afterChange();
     }
 
     function setShowCalc(on) {
+        if (locked) return;   // the controls are hidden, but never trust that alone
         state.showCalc = on;
         refresh();                                    // the scene does not change, so no redraw
     }
@@ -2136,7 +2206,7 @@ window.SKUU_SIM = (function () {
         group.appendChild(label);
         group.appendChild(input);
         container.appendChild(group);
-        return { input: input, name: name, val: val };
+        return { group: group, input: input, name: name, val: val };
     }
 
     function buildButtonGroup(container, ids, attr, onClick) {
@@ -2156,7 +2226,7 @@ window.SKUU_SIM = (function () {
         group.appendChild(title);
         group.appendChild(row);
         container.appendChild(group);
-        return { title: title, row: row, buttons: buttons };
+        return { group: group, title: title, row: row, buttons: buttons };
     }
 
     function buildControls(container) {
@@ -2169,7 +2239,11 @@ window.SKUU_SIM = (function () {
         container.appendChild(ui.hint);
 
         // Show calculation: a checkbox, and the box it reveals
+        ui.lockedNote = el('p', 'hint');
+        container.appendChild(ui.lockedNote);
+
         var check = el('label', 'check');
+        ui.calcCheck = check;
         ui.calcInput = el('input');
         ui.calcInput.setAttribute('type', 'checkbox');
         ui.calcInput.setAttribute('id', 'ctl-calc');
@@ -2241,12 +2315,21 @@ window.SKUU_SIM = (function () {
 
         ui.hint.textContent = t('dragHint');
 
+        // Locked mode: hide what the learner may not change, and say why
+        ui.material.group.hidden = locked;
+        ui.volume.group.hidden = locked;
+        ui.mass.group.hidden = locked;
+        ui.start.group.hidden = locked;
+        ui.calcCheck.hidden = locked;
+        ui.lockedNote.hidden = !locked;
+        ui.lockedNote.textContent = t('lockedNote');
+
         // Show calculation. The mass is shown to 1 decimal so the sum below adds up exactly.
         ui.calcText.textContent = t('showCalc');
         ui.calcInput.title = t('showCalcTip');
         ui.calcInput.setAttribute('aria-label', t('showCalc'));
         ui.calcInput.checked = state.showCalc;
-        ui.calcBox.hidden = !state.showCalc;
+        ui.calcBox.hidden = !state.showCalc || locked;
         if (state.showCalc) {
             var v = state.volume;
             var volumeText = state.position === POS.cylinder
@@ -2267,6 +2350,17 @@ window.SKUU_SIM = (function () {
         strings: STRINGS,
         init: function (shellApi) {
             api = shellApi;
+
+            // Parameters from the app or the URL. The model checks every value.
+            var p = model.normaliseParams(api.params, MATERIAL_IDS, DEFAULTS);
+            p.warnings.forEach(function (w) { console.warn('Density parameters: ' + w); });
+            startState.material = p.material;
+            startState.volume = p.volume;
+            startState.startLevel = p.startLevel;
+            startState.customMass = p.customMass;
+            locked = p.locked;
+            state = copyOf(startState);
+
             buildControls(api.controls);
             bindDragging(api.canvas);
             refresh();
@@ -2277,7 +2371,7 @@ window.SKUU_SIM = (function () {
         },
         draw: draw,
         reset: function () {
-            state = copyOf(DEFAULTS);
+            state = copyOf(startState);   // the assigned object, if there is one
             drag = null;
             anim = null;
             if (api) api.canvas.style.cursor = '';
@@ -2286,6 +2380,7 @@ window.SKUU_SIM = (function () {
         // Read-only helpers for the automatic tests. The sim itself never uses them.
         _debug: {
             getState: function () { return copyOf(state); },
+            isLocked: function () { return locked; },
             isDragging: function () { return drag !== null; },
             isAnimating: function () { return activeAnim() !== null; },
             view: function (w, h) {
@@ -2306,6 +2401,27 @@ window.SKUU_SIM = (function () {
   var C = window.SKUU_CONFIG;
   var S = window.SKUU_SIM;
   var lang = 'en'; // English is the default language
+
+  // Parameters chosen from outside the sim, for example by an experiment in the mobile app.
+  // 1. The app sets window.SKUU_PARAMS before the page loads. If it exists, we use it.
+  // 2. Otherwise we read the address, for example density.html?material=iron&locked=1
+  //    (handy for testing in a browser, or for a link on a website).
+  // The shell only reads them. Each sim checks its own values, because only the sim
+  // knows which materials or ranges make sense.
+  function readParams() {
+    if (window.SKUU_PARAMS && typeof window.SKUU_PARAMS === 'object') return window.SKUU_PARAMS;
+    var params = {};
+    var query = window.location.search.replace(/^\?/, '');
+    if (!query) return params;
+    query.split('&').forEach(function (pair) {
+      var parts = pair.split('=');
+      var key = decodeURIComponent(parts[0] || '');
+      if (key) params[key] = decodeURIComponent((parts[1] || '').replace(/\+/g, ' '));
+    });
+    return params;
+  }
+  var params = readParams();
+  if (params.lang === 'en' || params.lang === 'fr') lang = params.lang;
 
   // The shell's own words, in both languages. The sim supplies its own words separately.
   var UI = {
@@ -2410,15 +2526,17 @@ window.SKUU_SIM = (function () {
   });
 
   // Give the sim what it needs to start: the canvas, a redraw function,
-  // the empty controls area to fill with its own controls, and the word lookup
-  if (S && S.init) S.init({ canvas: canvas, redraw: draw, controls: $('#controls'), t: t });
+  // the empty controls area to fill with its own controls, the word lookup,
+  // and the parameters from outside
+  if (S && S.init) S.init({ canvas: canvas, redraw: draw, controls: $('#controls'), t: t, params: params });
 
   // Redraw whenever the canvas changes size (window resize, phone rotation).
   // Older browsers without ResizeObserver fall back to the window resize event.
   if (window.ResizeObserver) new ResizeObserver(draw).observe(canvas);
   else window.addEventListener('resize', draw);
 
-  // Start up: apply English, which also draws for the first time
+  // Start up: apply the language (English unless the parameters chose French),
+  // which also draws for the first time
   applyLanguage();
 })();</script>
 </body>

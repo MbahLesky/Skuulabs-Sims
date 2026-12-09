@@ -6,6 +6,27 @@
   var S = window.SKUU_SIM;
   var lang = 'en'; // English is the default language
 
+  // Parameters chosen from outside the sim, for example by an experiment in the mobile app.
+  // 1. The app sets window.SKUU_PARAMS before the page loads. If it exists, we use it.
+  // 2. Otherwise we read the address, for example density.html?material=iron&locked=1
+  //    (handy for testing in a browser, or for a link on a website).
+  // The shell only reads them. Each sim checks its own values, because only the sim
+  // knows which materials or ranges make sense.
+  function readParams() {
+    if (window.SKUU_PARAMS && typeof window.SKUU_PARAMS === 'object') return window.SKUU_PARAMS;
+    var params = {};
+    var query = window.location.search.replace(/^\?/, '');
+    if (!query) return params;
+    query.split('&').forEach(function (pair) {
+      var parts = pair.split('=');
+      var key = decodeURIComponent(parts[0] || '');
+      if (key) params[key] = decodeURIComponent((parts[1] || '').replace(/\+/g, ' '));
+    });
+    return params;
+  }
+  var params = readParams();
+  if (params.lang === 'en' || params.lang === 'fr') lang = params.lang;
+
   // The shell's own words, in both languages. The sim supplies its own words separately.
   var UI = {
     en: {
@@ -109,14 +130,16 @@
   });
 
   // Give the sim what it needs to start: the canvas, a redraw function,
-  // the empty controls area to fill with its own controls, and the word lookup
-  if (S && S.init) S.init({ canvas: canvas, redraw: draw, controls: $('#controls'), t: t });
+  // the empty controls area to fill with its own controls, the word lookup,
+  // and the parameters from outside
+  if (S && S.init) S.init({ canvas: canvas, redraw: draw, controls: $('#controls'), t: t, params: params });
 
   // Redraw whenever the canvas changes size (window resize, phone rotation).
   // Older browsers without ResizeObserver fall back to the window resize event.
   if (window.ResizeObserver) new ResizeObserver(draw).observe(canvas);
   else window.addEventListener('resize', draw);
 
-  // Start up: apply English, which also draws for the first time
+  // Start up: apply the language (English unless the parameters chose French),
+  // which also draws for the first time
   applyLanguage();
 })();

@@ -78,8 +78,61 @@
     return position === POSITIONS.balance ? mass : 0;
   }
 
+  // Turn the raw parameters from the app or the URL into safe values for the sim.
+  // raw may hold: material, volume, startLevel, mass (Custom only), locked. Anything may be
+  // missing, a string (from the URL), or wrong. materialIds is the list of known materials.
+  // Each value is checked on its own: a bad value falls back to its default instead of
+  // breaking the sim. A number out of range is clamped into range.
+  // Returns { material, volume, startLevel, customMass, locked, warnings }.
+  function normaliseParams(raw, materialIds, defaults) {
+    raw = raw || {};
+    var out = {
+      material: defaults.material,
+      volume: defaults.volume,
+      startLevel: defaults.startLevel,
+      customMass: defaults.customMass,
+      locked: false,
+      warnings: []
+    };
+
+    // A number from the app (20) or from the URL ("20"). Returns null when there is none.
+    function numberOf(value) {
+      if (value === undefined || value === null || value === '') return null;
+      var n = Number(value);
+      return isFinite(n) ? n : null;
+    }
+
+    if (raw.material !== undefined) {
+      if (materialIds.indexOf(raw.material) !== -1) out.material = raw.material;
+      else out.warnings.push('unknown material "' + raw.material + '"');
+    }
+
+    var volume = numberOf(raw.volume);
+    if (volume !== null) out.volume = clamp(Math.round(volume), LIMITS.volume.min, LIMITS.volume.max);
+
+    var start = numberOf(raw.startLevel);
+    if (start !== null) out.startLevel = clamp(Math.round(start), LIMITS.startLevel.min, LIMITS.startLevel.max);
+
+    var mass = numberOf(raw.mass);
+    if (mass !== null) out.customMass = mass;
+    out.customMass = clampCustomMass(out.customMass, out.volume);   // must sink, and stay in range
+
+    // An assigned object that cannot go into the water would make the experiment impossible,
+    // so the starting level is lowered until it fits. With volume at most 50, the level
+    // never needs to go below 50, so it stays inside its own range.
+    if (wouldOverflow(out.startLevel, out.volume)) {
+      out.startLevel = LIMITS.capacity - out.volume;
+      out.warnings.push('starting level lowered to ' + out.startLevel + ' so the object fits');
+    }
+
+    // locked is true from the app, or "1" / "true" from the URL
+    out.locked = raw.locked === true || raw.locked === 'true' || raw.locked === '1' || raw.locked === 1;
+    return out;
+  }
+
   var model = {
     LIMITS: LIMITS,
+    normaliseParams: normaliseParams,
     POSITIONS: POSITIONS,
     clamp: clamp,
     roundTo: roundTo,
