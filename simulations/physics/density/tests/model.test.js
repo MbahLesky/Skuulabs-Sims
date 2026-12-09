@@ -230,5 +230,86 @@ check('A Custom mass is kept in range and must sink', () => {
   near(params({ material: 'custom', mass: 9999 }).customMass, L.customMass.max);
 });
 
+// ---------- v1.1: the tap, the overflow and the catch beaker ----------
+
+check('maxWater: the object takes up room in the cylinder', () => {
+  assert.strictEqual(model.maxWater(20, false), 100);
+  assert.strictEqual(model.maxWater(20, true), 80);
+});
+
+check('pour: water goes in at flow x time', () => {
+  const r = model.pour(50, 0, 4, 2.5, 100);
+  near(r.water, 60);
+  assert.strictEqual(r.caught, 0);
+  assert.strictEqual(r.overflowing, false);
+});
+
+check('pour: a closed tap changes nothing', () => {
+  const r = model.pour(50, 10, 0, 5, 100);
+  near(r.water, 50);
+  near(r.caught, 10);
+  assert.strictEqual(r.overflowing, false);
+});
+
+check('pour: once full, the extra goes into the catch beaker', () => {
+  const r = model.pour(98, 0, 5, 1, 100);   // 5 in, only 2 fit
+  near(r.water, 100);
+  near(r.caught, 3);
+  assert.strictEqual(r.overflowing, true);
+});
+
+check('pour: no water is lost or created (until the beaker is full)', () => {
+  let water = 30, caught = 0;
+  for (let i = 0; i < 1000; i++) {
+    const r = model.pour(water, caught, 7.5, 1 / 60, model.maxWater(20, true));
+    water = r.water; caught = r.caught;
+  }
+  near(water + caught, 30 + 7.5 * 1000 / 60, 1e-9);   // 125 cm3 added
+  near(water, 80, 1e-9);
+});
+
+check('pour: the catch beaker stops at its capacity and says it is full', () => {
+  const r = model.pour(100, 95, 10, 1, 100);
+  near(r.caught, L.catchCapacity);
+  assert.strictEqual(r.catchFull, true);
+});
+
+check('pour: never negative, even with bad input', () => {
+  const r = model.pour(40, 0, -5, -1, 100);
+  near(r.water, 40);
+  near(r.caught, 0);
+});
+
+check('levelWithObject: covered object rises the level by its volume', () => {
+  near(model.levelWithObject(50, 20, 0.5), 70);
+  assert.ok(model.isCovered(50, 20, 0.5));
+});
+
+check('levelWithObject: empty cylinder shows 0 even with the object inside', () => {
+  near(model.levelWithObject(0, 20, 0.5), 0);
+  assert.ok(!model.isCovered(0, 20, 0.5));
+});
+
+check('levelWithObject: partly covered, the water only fills the gap around it', () => {
+  // k = 0.5: the object is 40 units tall. 10 cm3 of water fills only half the width -> 20
+  near(model.levelWithObject(10, 20, 0.5), 20);
+  // exactly at the top of the object, both formulas agree (no jump)
+  near(model.levelWithObject(20, 20, 0.5), 40);
+  near(20 / (1 - 0.5), 40);
+});
+
+check('levelWithObject matches what the drawing does (levelForBottom at the floor)', () => {
+  const lay = CYLINDER.layout({ x: 0, y: 0, w: 300, h: 500 });
+  const ob = CYLINDER.objectBox(lay, 100, { volume: 30 });
+  const k = ob.w / (lay.innerRight - lay.innerLeft);
+  const pxPerUnit = (lay.y0 - lay.y100) / 100;
+  [0, 5, 20, 40, 60].forEach(water => {
+    // the same sum the sim uses while animating
+    const surface = CYLINDER.yForVolume(lay, water, 100);
+    const depth = Math.min(ob.h, Math.max(0, (lay.innerBottom - surface) / (1 - k)));
+    near(model.levelWithObject(water, 30, k), water + (k * depth) / pxPerUnit, 1e-6);
+  });
+});
+
 console.log('\n' + passed + ' passed, ' + failed + ' failed');
 process.exit(failed === 0 ? 0 : 1);

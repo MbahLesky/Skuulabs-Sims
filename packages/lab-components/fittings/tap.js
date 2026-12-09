@@ -13,6 +13,9 @@
  * What it does:
  *   - draws the tap at the top of its box, and the stream below it
  *   - layout(box) says where the nozzle mouth is, so a sim can put a container under it
+ *   - layout(box, { mirror: true }) faces the tap the other way (wall on the right)
+ *   - layout(box, { reach: n }) adds a straight pipe n grid units long between the wall and
+ *     the valve, so a sim can bring the tap out from a wall that is far away
  *   - drawStream() and drawTap() are separate, so a sim can draw the stream INSIDE a
  *     container (between the glass back and front) and the tap on top of everything
  *
@@ -56,29 +59,43 @@ window.SKUU_LAB = window.SKUU_LAB || {};
 
   // All positions in pixels, calculated from the box. Pure maths, no drawing.
   // The tap sits at the top of the box, centred; the rest of the box is room for the stream.
-  function layout(box) {
-    var s = Math.min(box.w / DESIGN.w, (box.h * 0.6) / DESIGN.h);
-    var ox = box.x + (box.w - DESIGN.w * s) / 2;
+  // opts.reach: extra grid units of straight pipe between the wall plate and the valve.
+  // opts.mirror: the tap faces left. The parts are still worked out facing right, and drawTap
+  // flips the whole drawing round the middle (axis). Only mouth is given in final, flipped place.
+  function layout(box, opts) {
+    opts = opts || {};
+    var reach = Math.max(0, Number(opts.reach) || 0);
+    var designW = DESIGN.w + reach;
+    var s = Math.min(box.w / designW, (box.h * 0.6) / DESIGN.h);
+    var ox = box.x + (box.w - designW * s) / 2;
     var oy = box.y;
+    var axis = ox + designW * s / 2;
 
-    function px(r) {
-      return { x: ox + r.x * s, y: oy + r.y * s, w: r.w * s, h: r.h * s, r: (r.r || 0) * s };
+    // Everything after the wall plate moves along by the reach
+    function px(r, fixed) {
+      var x = fixed ? r.x : r.x + reach;
+      return { x: ox + x * s, y: oy + r.y * s, w: r.w * s, h: r.h * s, r: (r.r || 0) * s };
     }
 
     var lip = px(D.lip);
-    function pt(q) { return { x: ox + q[0] * s, y: oy + q[1] * s }; }
+    function pt(q) { return { x: ox + (q[0] + reach) * s, y: oy + q[1] * s }; }
     var S = D.spout;
+    var mouthX = lip.x + lip.w / 2;
+    if (opts.mirror) mouthX = 2 * axis - mouthX;
     return {
       scale: s,
-      plate: px(D.plate),
+      mirror: !!opts.mirror,
+      axis: axis,
+      plate: px(D.plate, true),
+      pipe: reach > 0 ? px({ x: 12, y: 34, w: reach + 4, h: 8 }, true) : null,   // the straight pipe from the wall
       spout: {
         top: S.top.map(pt), right: pt(S.right), left: pt(S.left), under: S.under.map(pt)
       },
       body: px(D.body),
       lip: lip,
-      pivot: { x: ox + D.pivot.x * s, y: oy + D.pivot.y * s },
+      pivot: { x: ox + (D.pivot.x + reach) * s, y: oy + D.pivot.y * s },
       handle: { len: D.handle.len * s, w: D.handle.w * s },
-      mouth: { x: lip.x + lip.w / 2, y: lip.y + lip.h, w: D.mouthW * s }   // where the water leaves
+      mouth: { x: mouthX, y: lip.y + lip.h, w: D.mouthW * s }   // where the water leaves
     };
   }
 
@@ -165,12 +182,19 @@ window.SKUU_LAB = window.SKUU_LAB || {};
     var lw = parseFloat(t.outlineWidth) * 0.75;
 
     ctx.save();
+    // Facing left: flip the drawing round its middle. scale(-1, 1) turns every x into -x,
+    // and the translate first moves the flip line from x = 0 to the axis.
+    if (L.mirror) {
+      ctx.translate(2 * L.axis, 0);
+      ctx.scale(-1, 1);
+    }
     ctx.lineJoin = 'round';
     ctx.strokeStyle = t.glassOutline;
     ctx.lineWidth = lw;
 
-    // Back to front: spout, bracket, body (covers the spout's root), lip, then the handle on top.
-    // The handle is drawn last, so when it turns towards the wall it lies over the bracket.
+    // Back to front: wall pipe, spout, bracket, body (covers the spout's root), lip, then the
+    // handle on top. The handle is drawn last, so when it turns towards the wall it lies over the bracket.
+    if (L.pipe) metal(ctx, L.pipe, false);
     drawSpout(ctx, L.spout);
     metal(ctx, L.plate, true);
     metal(ctx, L.body, false);
@@ -199,7 +223,7 @@ window.SKUU_LAB = window.SKUU_LAB || {};
   }
 
   function draw(ctx, box, props) {
-    var L = layout(box);
+    var L = layout(box, { mirror: props.mirror, reach: props.reach });
     var toY = props.streamToY === undefined ? box.y + box.h : props.streamToY;
     drawStream(ctx, L, props.open, toY);   // first, so the nozzle lip covers its top edge
     drawTap(ctx, L, props.open);
@@ -208,7 +232,7 @@ window.SKUU_LAB = window.SKUU_LAB || {};
   window.SKUU_LAB.tap = {
     title: 'Tap',
     category: 'fittings',
-    description: 'Lab tap with a lever handle. Inputs: open (0 to 1), streamToY. Draws the shared water as its stream.',
+    description: 'Lab tap with a lever handle. Inputs: open (0 to 1), streamToY, mirror, reach. Draws the shared water as its stream.',
     layout: layout,
     drawStream: drawStream,
     drawTap: drawTap,
@@ -217,7 +241,8 @@ window.SKUU_LAB = window.SKUU_LAB || {};
       { label: 'Closed',        props: { open: 0 } },
       { label: 'A little open', props: { open: 0.1 } },
       { label: 'Half open',     props: { open: 0.5 } },
-      { label: 'Fully open',    props: { open: 1 } }
+      { label: 'Fully open',    props: { open: 1 } },
+      { label: 'Facing left, long reach', props: { open: 0.5, mirror: true, reach: 40 } }
     ]
   };
 })();

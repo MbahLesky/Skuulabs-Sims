@@ -357,6 +357,9 @@ window.SKUU_LAB = window.SKUU_LAB || {};
  * What it does:
  *   - draws the tap at the top of its box, and the stream below it
  *   - layout(box) says where the nozzle mouth is, so a sim can put a container under it
+ *   - layout(box, { mirror: true }) faces the tap the other way (wall on the right)
+ *   - layout(box, { reach: n }) adds a straight pipe n grid units long between the wall and
+ *     the valve, so a sim can bring the tap out from a wall that is far away
  *   - drawStream() and drawTap() are separate, so a sim can draw the stream INSIDE a
  *     container (between the glass back and front) and the tap on top of everything
  *
@@ -400,29 +403,43 @@ window.SKUU_LAB = window.SKUU_LAB || {};
 
   // All positions in pixels, calculated from the box. Pure maths, no drawing.
   // The tap sits at the top of the box, centred; the rest of the box is room for the stream.
-  function layout(box) {
-    var s = Math.min(box.w / DESIGN.w, (box.h * 0.6) / DESIGN.h);
-    var ox = box.x + (box.w - DESIGN.w * s) / 2;
+  // opts.reach: extra grid units of straight pipe between the wall plate and the valve.
+  // opts.mirror: the tap faces left. The parts are still worked out facing right, and drawTap
+  // flips the whole drawing round the middle (axis). Only mouth is given in final, flipped place.
+  function layout(box, opts) {
+    opts = opts || {};
+    var reach = Math.max(0, Number(opts.reach) || 0);
+    var designW = DESIGN.w + reach;
+    var s = Math.min(box.w / designW, (box.h * 0.6) / DESIGN.h);
+    var ox = box.x + (box.w - designW * s) / 2;
     var oy = box.y;
+    var axis = ox + designW * s / 2;
 
-    function px(r) {
-      return { x: ox + r.x * s, y: oy + r.y * s, w: r.w * s, h: r.h * s, r: (r.r || 0) * s };
+    // Everything after the wall plate moves along by the reach
+    function px(r, fixed) {
+      var x = fixed ? r.x : r.x + reach;
+      return { x: ox + x * s, y: oy + r.y * s, w: r.w * s, h: r.h * s, r: (r.r || 0) * s };
     }
 
     var lip = px(D.lip);
-    function pt(q) { return { x: ox + q[0] * s, y: oy + q[1] * s }; }
+    function pt(q) { return { x: ox + (q[0] + reach) * s, y: oy + q[1] * s }; }
     var S = D.spout;
+    var mouthX = lip.x + lip.w / 2;
+    if (opts.mirror) mouthX = 2 * axis - mouthX;
     return {
       scale: s,
-      plate: px(D.plate),
+      mirror: !!opts.mirror,
+      axis: axis,
+      plate: px(D.plate, true),
+      pipe: reach > 0 ? px({ x: 12, y: 34, w: reach + 4, h: 8 }, true) : null,   // the straight pipe from the wall
       spout: {
         top: S.top.map(pt), right: pt(S.right), left: pt(S.left), under: S.under.map(pt)
       },
       body: px(D.body),
       lip: lip,
-      pivot: { x: ox + D.pivot.x * s, y: oy + D.pivot.y * s },
+      pivot: { x: ox + (D.pivot.x + reach) * s, y: oy + D.pivot.y * s },
       handle: { len: D.handle.len * s, w: D.handle.w * s },
-      mouth: { x: lip.x + lip.w / 2, y: lip.y + lip.h, w: D.mouthW * s }   // where the water leaves
+      mouth: { x: mouthX, y: lip.y + lip.h, w: D.mouthW * s }   // where the water leaves
     };
   }
 
@@ -509,12 +526,19 @@ window.SKUU_LAB = window.SKUU_LAB || {};
     var lw = parseFloat(t.outlineWidth) * 0.75;
 
     ctx.save();
+    // Facing left: flip the drawing round its middle. scale(-1, 1) turns every x into -x,
+    // and the translate first moves the flip line from x = 0 to the axis.
+    if (L.mirror) {
+      ctx.translate(2 * L.axis, 0);
+      ctx.scale(-1, 1);
+    }
     ctx.lineJoin = 'round';
     ctx.strokeStyle = t.glassOutline;
     ctx.lineWidth = lw;
 
-    // Back to front: spout, bracket, body (covers the spout's root), lip, then the handle on top.
-    // The handle is drawn last, so when it turns towards the wall it lies over the bracket.
+    // Back to front: wall pipe, spout, bracket, body (covers the spout's root), lip, then the
+    // handle on top. The handle is drawn last, so when it turns towards the wall it lies over the bracket.
+    if (L.pipe) metal(ctx, L.pipe, false);
     drawSpout(ctx, L.spout);
     metal(ctx, L.plate, true);
     metal(ctx, L.body, false);
@@ -543,7 +567,7 @@ window.SKUU_LAB = window.SKUU_LAB || {};
   }
 
   function draw(ctx, box, props) {
-    var L = layout(box);
+    var L = layout(box, { mirror: props.mirror, reach: props.reach });
     var toY = props.streamToY === undefined ? box.y + box.h : props.streamToY;
     drawStream(ctx, L, props.open, toY);   // first, so the nozzle lip covers its top edge
     drawTap(ctx, L, props.open);
@@ -552,7 +576,7 @@ window.SKUU_LAB = window.SKUU_LAB || {};
   window.SKUU_LAB.tap = {
     title: 'Tap',
     category: 'fittings',
-    description: 'Lab tap with a lever handle. Inputs: open (0 to 1), streamToY. Draws the shared water as its stream.',
+    description: 'Lab tap with a lever handle. Inputs: open (0 to 1), streamToY, mirror, reach. Draws the shared water as its stream.',
     layout: layout,
     drawStream: drawStream,
     drawTap: drawTap,
@@ -561,7 +585,185 @@ window.SKUU_LAB = window.SKUU_LAB || {};
       { label: 'Closed',        props: { open: 0 } },
       { label: 'A little open', props: { open: 0.1 } },
       { label: 'Half open',     props: { open: 0.5 } },
-      { label: 'Fully open',    props: { open: 1 } }
+      { label: 'Fully open',    props: { open: 1 } },
+      { label: 'Facing left, long reach', props: { open: 0.5, mirror: true, reach: 40 } }
+    ]
+  };
+})();
+
+// ----- component: glassware/beaker.js -----
+/*
+ * BEAKER: contract
+ *
+ * A small glass beaker that catches water, for example the overflow from a cylinder.
+ *
+ * Inputs (props):
+ *   volume    how much water is in it, in cm3. Default 0.
+ *   capacity  how much it holds when full, in cm3. Default 100.
+ *
+ * What it does:
+ *   - draws the glass, the shared water at the right height, and a few marks on the side
+ *   - drawBack() and drawFront() are separate, so something can stand INSIDE the beaker
+ *     (for example a cylinder whose overflow it catches): back, then the thing, then front
+ *   - layout(box) says where the mouth is and where the surface is, so a sim can aim a stream
+ *     of water into it (surfaceY(volume))
+ *
+ * What it does NOT do:
+ *   - no physics. It never decides how much water it holds: the sim tells it.
+ *   - no text, so it needs no translation. The marks are a guide, not a scale to read.
+ */
+window.SKUU_LAB = window.SKUU_LAB || {};
+
+(function () {
+  var DEFAULT_CAPACITY = 100;
+  var GLASS_ALPHA = 0.35;
+
+  // Shares of the box. The beaker is a little taller than it is wide.
+  var P = {
+    widthOfH: 0.8,       // beaker width as a share of the box height (if the box is wide enough)
+    wall: 0.06,         // wall thickness, as a share of the width
+    rim: 0.08,          // how far the rim sticks out on each side, as a share of the width
+    corner: 0.12,       // rounded bottom corners, as a share of the width
+    fullAt: 0.85        // the capacity mark: how far up the inside it is
+  };
+
+  function layout(box) {
+    var w = box.w / (1 + 2 * P.rim);                       // the rim must stay inside the box too
+    if (!box.wide) w = Math.min(w, box.h * P.widthOfH);    // a normal beaker; box.wide allows a low, wide one
+    var h = box.h;
+    var x = box.x + (box.w - w) / 2;
+    var wall = Math.max(1.5, P.wall * w);
+    var innerTop = box.y + wall * 2;
+    var innerBottom = box.y + h - wall;
+    var innerLeft = x + wall;
+    var innerRight = x + w - wall;
+    var yFull = innerBottom - P.fullAt * (innerBottom - innerTop);
+    return {
+      x: x, y: box.y, w: w, h: h, wall: wall,
+      rim: P.rim * w,
+      corner: P.corner * w,
+      innerLeft: innerLeft, innerRight: innerRight, innerTop: innerTop, innerBottom: innerBottom,
+      cx: x + w / 2,
+      yFull: yFull,
+      // where water poured in from above should end
+      surfaceY: function (volume, capacity) {
+        var c = capacity || DEFAULT_CAPACITY;
+        var v = Math.max(0, Math.min(c, volume || 0));
+        return innerBottom - (v / c) * (innerBottom - yFull);
+      }
+    };
+  }
+
+  // The inside of the beaker as a path: open at the top, rounded at the bottom
+  function insidePath(ctx, L) {
+    var r = Math.max(0, L.corner - L.wall);
+    ctx.moveTo(L.innerLeft, L.innerTop - 4000);       // open at the top: water poured in shows
+    ctx.lineTo(L.innerLeft, L.innerBottom - r);
+    ctx.arcTo(L.innerLeft, L.innerBottom, L.innerLeft + r, L.innerBottom, r);
+    ctx.lineTo(L.innerRight - r, L.innerBottom);
+    ctx.arcTo(L.innerRight, L.innerBottom, L.innerRight, L.innerBottom - r, r);
+    ctx.lineTo(L.innerRight, L.innerTop - 4000);
+    ctx.closePath();
+  }
+
+  // The outside of the glass: straight sides, a rim sticking out at the top, rounded bottom
+  function outsidePath(ctx, L) {
+    var r = L.corner;
+    var bottom = L.y + L.h;
+    ctx.moveTo(L.x - L.rim, L.y);
+    ctx.lineTo(L.x + L.w + L.rim, L.y);
+    ctx.lineTo(L.x + L.w, L.y + L.wall * 2);
+    ctx.lineTo(L.x + L.w, bottom - r);
+    ctx.arcTo(L.x + L.w, bottom, L.x + L.w - r, bottom, r);
+    ctx.lineTo(L.x + r, bottom);
+    ctx.arcTo(L.x, bottom, L.x, bottom - r, r);
+    ctx.lineTo(L.x, L.y + L.wall * 2);
+    ctx.closePath();
+  }
+
+  // Back: the shadow, the glass tint and the water
+  function drawBack(ctx, box, props) {
+    var t = window.SKUU_TOKENS.apparatus;
+    var lab = window.SKUU_LAB;
+    var L = layout(box);
+    var capacity = props.capacity || DEFAULT_CAPACITY;
+
+    // A soft shadow on the surface it stands on
+    if (lab.shapes && lab.shapes.softShadow) {
+      lab.shapes.softShadow(ctx, L.cx, L.y + L.h, L.w * 0.55, Math.max(2, L.w * 0.08));
+    }
+
+    // Glass tint, behind the water
+    ctx.save();
+    ctx.globalAlpha = GLASS_ALPHA;
+    ctx.fillStyle = t.glass;
+    ctx.beginPath();
+    outsidePath(ctx, L);
+    ctx.fill();
+    ctx.restore();
+
+    // The water: the shared component, clipped to the inside
+    if (lab.water && props.volume > 0) {
+      lab.water.fill(ctx, {
+        clip: function (c) { insidePath(c, L); },
+        left: L.innerLeft,
+        right: L.innerRight,
+        surfaceY: L.surfaceY(props.volume, capacity),
+        bottomY: L.innerBottom
+      });
+    }
+  }
+
+  // Front: the marks and the outline, over whatever stands inside
+  function drawFront(ctx, box, props) {
+    var t = window.SKUU_TOKENS.apparatus;
+    var L = layout(box);
+    var capacity = props.capacity || DEFAULT_CAPACITY;
+
+    // Marks at a quarter, a half, three quarters and full: short lines on the left
+    ctx.save();
+    ctx.strokeStyle = t.glassOutline;
+    ctx.lineWidth = 1;
+    ctx.globalAlpha = 0.7;
+    ctx.beginPath();
+    [0.25, 0.5, 0.75, 1].forEach(function (f) {
+      var y = L.surfaceY(f * capacity, capacity);
+      var len = (f === 0.5 || f === 1) ? 0.12 : 0.07;
+      ctx.moveTo(L.innerLeft + 1, y);
+      ctx.lineTo(L.innerLeft + 1 + len * L.w, y);
+    });
+    ctx.stroke();
+    ctx.restore();
+
+    // Outline on top
+    ctx.save();
+    ctx.strokeStyle = t.glassOutline;
+    ctx.lineWidth = parseFloat(t.outlineWidth);
+    ctx.lineJoin = 'round';
+    ctx.beginPath();
+    outsidePath(ctx, L);
+    ctx.stroke();
+    ctx.restore();
+  }
+
+  function draw(ctx, box, props) {
+    drawBack(ctx, box, props);
+    drawFront(ctx, box, props);
+  }
+
+  window.SKUU_LAB.beaker = {
+    title: 'Beaker',
+    category: 'glassware',
+    description: 'Small catch beaker. Inputs: volume, capacity (cm3). layout(box).surfaceY(volume) says where poured water lands.',
+    layout: layout,
+    drawBack: drawBack,
+    drawFront: drawFront,
+    draw: draw,
+    specimens: [
+      { label: 'Empty',        props: { volume: 0 } },
+      { label: 'A little',     props: { volume: 15 } },
+      { label: 'Half full',    props: { volume: 50 } },
+      { label: 'Full',         props: { volume: 100 } }
     ]
   };
 })();
@@ -1465,7 +1667,169 @@ window.SKUU_LAB = window.SKUU_LAB || {};
       { label: 'No reading',            props: {} }
     ]
   };
-})();</script>
+})();
+// ----- component: measurement/meniscus-lens.js -----
+/*
+ * MENISCUS LENS: contract
+ *
+ * A round magnifier that shows the water surface in a cylinder up close, so a learner can
+ * read the level to 1 cm3. Water climbs the glass a little at the walls, so its surface
+ * curves down in the middle (the meniscus). The level is read at the BOTTOM of that curve.
+ *
+ * Inputs (props):
+ *   level   the level to show in the middle of the lens, in cm3. Default 0.
+ *   span    how many cm3 the lens shows above and below the level. Default 4.
+ *   guide   draw a dashed line at the bottom of the meniscus (where to read). Default true.
+ *
+ * What it does:
+ *   - draws a lens frame, the scale with a mark for every 1 cm3 and a number every 5,
+ *     the glass walls, and the water with its curved surface
+ *   - the drawing stays inside the circle that fits the box
+ *
+ * What it does NOT do:
+ *   - no physics: it never decides the level, the sim tells it
+ *   - no words, so it needs no translation (numbers only)
+ */
+window.SKUU_LAB = window.SKUU_LAB || {};
+
+(function () {
+  function layout(box) {
+    var r = Math.min(box.w, box.h) / 2;
+    return { cx: box.x + box.w / 2, cy: box.y + box.h / 2, r: r, frame: Math.max(2, r * 0.07) };
+  }
+
+  function draw(ctx, box, props) {
+    var t = window.SKUU_TOKENS.apparatus;
+    var ui = window.SKUU_TOKENS.interface;
+    var L = layout(box);
+    var level = Number(props.level) || 0;
+    var span = props.span || 4;
+    var inner = L.r - L.frame;
+    var unit = inner / span;                          // pixels per cm3 inside the lens
+    function yFor(v) { return L.cy - (v - level) * unit; }
+
+    // The glass walls: the left and right edges of the tube, as seen through the lens
+    var wallL = L.cx - inner * 0.72;
+    var wallR = L.cx + inner * 0.72;
+    var wallW = inner * 0.08;
+    var rise = Math.min(unit * 0.6, inner * 0.18);    // how high the water climbs at the walls
+
+    ctx.save();
+    ctx.beginPath();
+    ctx.arc(L.cx, L.cy, inner, 0, 2 * Math.PI);
+    ctx.clip();
+
+    // Background: the air behind the glass
+    ctx.fillStyle = ui.surface;
+    ctx.fillRect(L.cx - inner, L.cy - inner, inner * 2, inner * 2);
+
+    // Glass tint between the walls
+    ctx.globalAlpha = 0.35;
+    ctx.fillStyle = t.glass;
+    ctx.fillRect(wallL, L.cy - inner, wallR - wallL, inner * 2);
+    ctx.globalAlpha = 1;
+
+    // The water, with its surface curving down in the middle
+    var water = window.SKUU_LAB.water;
+    var surfacePath = function (c) {
+      c.moveTo(wallL + wallW, L.cy - rise);
+      c.quadraticCurveTo(L.cx, L.cy + rise, wallR - wallW, L.cy - rise);   // passes through cy in the middle
+      c.lineTo(wallR - wallW, L.cy + inner);
+      c.lineTo(wallL + wallW, L.cy + inner);
+      c.closePath();
+    };
+    if (water && level > 0) {
+      water.fill(ctx, {
+        clip: surfacePath,
+        left: wallL, right: wallR,
+        surfaceY: L.cy - rise, bottomY: L.cy + inner,
+        surfaceLine: false
+      });
+      // The curved surface, drawn as a clear line
+      ctx.beginPath();
+      ctx.moveTo(wallL + wallW, L.cy - rise);
+      ctx.quadraticCurveTo(L.cx, L.cy + rise, wallR - wallW, L.cy - rise);
+      ctx.strokeStyle = t.waterDeep;
+      ctx.lineWidth = Math.max(1.5, inner * 0.03);
+      ctx.stroke();
+    }
+
+    // The glass walls
+    ctx.fillStyle = t.glass;
+    ctx.strokeStyle = t.glassOutline;
+    ctx.lineWidth = 1.5;
+    [wallL, wallR - wallW].forEach(function (x) {
+      ctx.fillRect(x, L.cy - inner, wallW, inner * 2);
+      ctx.beginPath();
+      ctx.moveTo(x, L.cy - inner); ctx.lineTo(x, L.cy + inner);
+      ctx.moveTo(x + wallW, L.cy - inner); ctx.lineTo(x + wallW, L.cy + inner);
+      ctx.stroke();
+    });
+
+    // The scale on the glass: a mark for every 1 cm3, longer every 5, a number every 5
+    var fontPx = Math.max(10, Math.round(inner * 0.16));
+    ctx.font = '600 ' + fontPx + 'px ' + ui.fontStack;
+    ctx.textBaseline = 'middle';
+    ctx.textAlign = 'left';
+    ctx.fillStyle = t.glassOutline;
+    ctx.lineWidth = Math.max(1, inner * 0.015);
+    var from = Math.floor(level - span - 1);
+    var to = Math.ceil(level + span + 1);
+    for (var v = Math.max(0, from); v <= to; v++) {
+      var y = yFor(v);
+      var major = v % 5 === 0;
+      var len = major ? inner * 0.36 : inner * 0.18;
+      ctx.beginPath();
+      ctx.moveTo(wallL + wallW, y);
+      ctx.lineTo(wallL + wallW + len, y);
+      ctx.stroke();
+      if (major) ctx.fillText(String(v), wallL + wallW + len + inner * 0.05, y);
+    }
+
+    // Where to read: a dashed line along the bottom of the curve
+    if (props.guide !== false && level > 0) {
+      ctx.setLineDash([inner * 0.06, inner * 0.05]);
+      ctx.strokeStyle = ui.accent;
+      ctx.lineWidth = Math.max(1, inner * 0.02);
+      ctx.beginPath();
+      ctx.moveTo(wallL + wallW, L.cy);
+      ctx.lineTo(wallR - wallW, L.cy);
+      ctx.stroke();
+      ctx.setLineDash([]);
+    }
+    ctx.restore();
+
+    // The frame of the lens, with a light glint at the top left
+    ctx.save();
+    ctx.beginPath();
+    ctx.arc(L.cx, L.cy, L.r - L.frame / 2, 0, 2 * Math.PI);
+    ctx.lineWidth = L.frame;
+    ctx.strokeStyle = t.glassOutline;
+    ctx.stroke();
+    ctx.beginPath();
+    ctx.arc(L.cx, L.cy, inner * 0.86, Math.PI * 1.1, Math.PI * 1.4);
+    ctx.lineWidth = Math.max(1.5, inner * 0.04);
+    ctx.strokeStyle = t.glassHighlight;
+    ctx.globalAlpha = 0.8;
+    ctx.stroke();
+    ctx.restore();
+  }
+
+  window.SKUU_LAB.meniscusLens = {
+    title: 'Meniscus lens',
+    category: 'measurement',
+    description: 'Round magnifier on the water surface. Inputs: level (cm3), span, guide. Read at the bottom of the curve.',
+    layout: layout,
+    draw: draw,
+    specimens: [
+      { label: 'At 50 cm³',   props: { level: 50 } },
+      { label: 'At 67 cm³',   props: { level: 67 } },
+      { label: 'At 42.5 cm³', props: { level: 42.5 } },
+      { label: 'No guide',    props: { level: 73, guide: false } }
+    ]
+  };
+})();
+</script>
     <script>(function () {
   var tokens = window.SKUU_TOKENS;
 
