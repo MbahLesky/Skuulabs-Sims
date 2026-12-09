@@ -1,0 +1,34 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <!-- The build script writes this page. Its list comes from the sim.config.js files,
+         so a new sim appears here as soon as it is built. -->
+    <title>{{TITLE}}</title>
+    <style>
+        {{TOKENS_CSS}}
+        {{INDEX_CSS}}
+    </style>
+</head>
+
+<body>
+    <header class="top">
+        <h1>Skuulabs</h1>
+        <p class="note">Simulations · Simulations</p>
+    </header>
+
+    <main>
+        {{SIM_LIST}}
+
+        <section class="group">
+            <h2>Developers · Développeurs</h2>
+            {{DEV_LIST}}
+        </section>
+    </main>
+
+    <footer class="foot">Built {{BUILT_ON}}</footer>
+</body>
+
+</html>

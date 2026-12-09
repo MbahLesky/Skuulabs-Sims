@@ -1,0 +1,171 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <!-- The build script writes this page. Its list comes from the sim.config.js files,
+         so a new sim appears here as soon as it is built. -->
+    <title>Skuulabs</title>
+    <style>
+        :root {
+  --a-glass: #D6EFFF;
+  --a-glassHighlight: #FFFFFF;
+  --a-glassOutline: #3B4A5A;
+  --a-water: #A5DAFF;
+  --a-waterDeep: #5FADED;
+  --a-solidFace: #B8C2CC;
+  --a-solidSide: #8D99A5;
+  --a-shadow: rgba(15, 23, 42, 0.18);
+  --a-outlineWidth: 2px;
+  --a-shadowFade: rgba(15, 23, 42, 0);
+  --a-glassHighlightFade: rgba(255, 255, 255, 0);
+  --a-solidAluminiumFace: #D5DCE4;
+  --a-solidAluminiumSide: #A9B4C0;
+  --a-solidIronFace: #556270;
+  --a-solidIronSide: #37424F;
+  --a-solidCopperFace: #D9823B;
+  --a-solidCopperSide: #A85C23;
+  --a-solidGlassFace: #B7E0DC;
+  --a-solidGlassSide: #8CC6C0;
+  --a-balanceBody: #CBD3DC;
+  --a-balanceBodySide: #9CA8B6;
+  --a-balancePan: #B4BECA;
+  --a-balanceScreen: #1B2430;
+  --a-balanceDigits: #7CF2B8;
+  --a-benchTop: #E6D8BF;
+  --a-benchFront: #CDB992;
+  --i-text: #1F2937;
+  --i-textMuted: #5B6573;
+  --i-surface: #FFFFFF;
+  --i-background: #F4F6F8;
+  --i-border: #D5DCE3;
+  --i-accent: #0F766E;
+  --i-onAccent: #FFFFFF;
+  --i-focus: #1D4ED8;
+  --i-radius: 8px;
+  --i-fontStack: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --i-fontMono: ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace;
+  --m-fast: 120ms;
+  --m-normal: 240ms;
+}
+        * {
+    box-sizing: border-box;
+}
+
+body {
+    margin: 0;
+    font: 16px/1.45 var(--i-fontStack);
+    color: var(--i-text);
+    background: var(--i-background);
+}
+
+.top {
+    padding: 16px;
+    background: var(--i-surface);
+    border-bottom: 1px solid var(--i-border);
+}
+
+.top h1 {
+    margin: 0;
+    font-size: 1.25rem;
+}
+
+.note {
+    margin: 4px 0 0;
+    font-size: 0.9rem;
+    color: var(--i-textMuted);
+}
+
+main {
+    max-width: 900px;
+    margin: 0 auto;
+    padding: 16px;
+}
+
+.group h2 {
+    margin: 16px 0 8px;
+    font-size: 1rem;
+    color: var(--i-textMuted);
+}
+
+/* One card per page. auto-fill makes as many columns as fit: 1 on a phone, 2 or 3 on a laptop */
+.cards {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+    gap: 12px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.card {
+    display: block;
+    min-height: 44px;
+    padding: 14px 16px;
+    color: inherit;
+    text-decoration: none;
+    background: var(--i-surface);
+    border: 1px solid var(--i-border);
+    border-radius: var(--i-radius);
+}
+
+.card:hover {
+    border-color: var(--i-accent);
+}
+
+.card:focus-visible {
+    outline: 3px solid var(--i-focus);
+    outline-offset: 2px;
+}
+
+.card strong {
+    display: block;
+    color: var(--i-accent);
+}
+
+.card .fr {
+    display: block;
+    font-size: 0.9rem;
+}
+
+.card .desc {
+    display: block;
+    margin-top: 6px;
+    font-size: 0.85rem;
+    color: var(--i-textMuted);
+}
+
+.empty {
+    color: var(--i-textMuted);
+}
+
+.foot {
+    padding: 16px;
+    text-align: center;
+    font-size: 0.8rem;
+    color: var(--i-textMuted);
+}
+
+    </style>
+</head>
+
+<body>
+    <header class="top">
+        <h1>Skuulabs</h1>
+        <p class="note">Simulations · Simulations</p>
+    </header>
+
+    <main>
+        <section class="group"><h2>Physics · Physique</h2><ul class="cards"><li><a class="card" href="density.html"><strong>Density</strong><span class="fr">Masse volumique</span><span class="desc">Explore density by measuring the mass and volume of different objects.</span></a></li></ul></section>
+
+        <section class="group">
+            <h2>Developers · Développeurs</h2>
+            <ul class="cards"><li><a class="card" href="showcase.html"><strong>Component showcase</strong><span class="fr">Vitrine des composants</span><span class="desc">Every token, material and component in the shared library.</span></a></li></ul>
+        </section>
+    </main>
+
+    <footer class="foot">Built 2026-12-09</footer>
+</body>
+
+</html>

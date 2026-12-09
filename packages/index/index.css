@@ -1,0 +1,97 @@
+* {
+    box-sizing: border-box;
+}
+
+body {
+    margin: 0;
+    font: 16px/1.45 var(--i-fontStack);
+    color: var(--i-text);
+    background: var(--i-background);
+}
+
+.top {
+    padding: 16px;
+    background: var(--i-surface);
+    border-bottom: 1px solid var(--i-border);
+}
+
+.top h1 {
+    margin: 0;
+    font-size: 1.25rem;
+}
+
+.note {
+    margin: 4px 0 0;
+    font-size: 0.9rem;
+    color: var(--i-textMuted);
+}
+
+main {
+    max-width: 900px;
+    margin: 0 auto;
+    padding: 16px;
+}
+
+.group h2 {
+    margin: 16px 0 8px;
+    font-size: 1rem;
+    color: var(--i-textMuted);
+}
+
+/* One card per page. auto-fill makes as many columns as fit: 1 on a phone, 2 or 3 on a laptop */
+.cards {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+    gap: 12px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.card {
+    display: block;
+    min-height: 44px;
+    padding: 14px 16px;
+    color: inherit;
+    text-decoration: none;
+    background: var(--i-surface);
+    border: 1px solid var(--i-border);
+    border-radius: var(--i-radius);
+}
+
+.card:hover {
+    border-color: var(--i-accent);
+}
+
+.card:focus-visible {
+    outline: 3px solid var(--i-focus);
+    outline-offset: 2px;
+}
+
+.card strong {
+    display: block;
+    color: var(--i-accent);
+}
+
+.card .fr {
+    display: block;
+    font-size: 0.9rem;
+}
+
+.card .desc {
+    display: block;
+    margin-top: 6px;
+    font-size: 0.85rem;
+    color: var(--i-textMuted);
+}
+
+.empty {
+    color: var(--i-textMuted);
+}
+
+.foot {
+    padding: 16px;
+    text-align: center;
+    font-size: 0.8rem;
+    color: var(--i-textMuted);
+}
