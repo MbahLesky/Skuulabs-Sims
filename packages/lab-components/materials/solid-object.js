@@ -32,11 +32,11 @@ window.SKUU_LAB = window.SKUU_LAB || {};
     // density is in g/cm3 (to be checked by the teachers). Custom has none: the learner sets
     // mass and volume separately, so the model handles it.
     var MATERIALS = {
-        aluminium: { id: 'aluminium', name: { en: 'Aluminium', fr: 'Aluminium' }, density: 2.70, face: 'solidAluminiumFace', side: 'solidAluminiumSide' },
-        iron: { id: 'iron', name: { en: 'Iron', fr: 'Fer' }, density: 7.87, face: 'solidIronFace', side: 'solidIronSide' },
-        copper: { id: 'copper', name: { en: 'Copper', fr: 'Cuivre' }, density: 8.96, face: 'solidCopperFace', side: 'solidCopperSide' },
-        glass: { id: 'glass', name: { en: 'Glass', fr: 'Verre' }, density: 2.50, face: 'solidGlassFace', side: 'solidGlassSide', alpha: 0.85 },
-        custom: { id: 'custom', name: { en: 'Custom', fr: 'Personnalis\u00E9' }, density: null, face: 'solidFace', side: 'solidSide' }
+        aluminium: { id: 'aluminium', name: { en: 'Aluminium', fr: 'Aluminium' }, density: 2.70, face: 'solidAluminiumFace', side: 'solidAluminiumSide', knock: { pitch: 1100, ring: 0.35 } },
+        iron: { id: 'iron', name: { en: 'Iron', fr: 'Fer' }, density: 7.87, face: 'solidIronFace', side: 'solidIronSide', knock: { pitch: 380, ring: 0.12 } },
+        copper: { id: 'copper', name: { en: 'Copper', fr: 'Cuivre' }, density: 8.96, face: 'solidCopperFace', side: 'solidCopperSide', knock: { pitch: 650, ring: 0.25 } },
+        glass: { id: 'glass', name: { en: 'Glass', fr: 'Verre' }, density: 2.50, face: 'solidGlassFace', side: 'solidGlassSide', alpha: 0.85, knock: { pitch: 2300, ring: 0.5 } },
+        custom: { id: 'custom', name: { en: 'Custom', fr: 'Personnalis\u00E9' }, density: null, face: 'solidFace', side: 'solidSide', knock: { pitch: 450, ring: 0.06 } }
     };
     var IDS = ['aluminium', 'iron', 'copper', 'glass', 'custom'];
 
@@ -102,11 +102,34 @@ window.SKUU_LAB = window.SKUU_LAB || {};
 
         ctx.restore();
     }
+    // ---------- Sounds ----------
+    // Each material's knock comes from its "knock" data above: pitch (Hz) and ring (seconds).
+    // Metal rings, glass tinks high and long, the custom block just thuds.
+    // A struck bar rings at its base pitch and at about 2.76x and 5.4x it (its "modes"),
+    // which is what makes it sound like metal and not like a whistle.
+    function knock(materialId, size, inWater) {
+        var sound = window.SKUU_LAB.sound;
+        var k = (MATERIALS[materialId] || MATERIALS.custom).knock;
+        var s = Math.max(0, Math.min(1, size === undefined ? 0.5 : size));
+        var pitch = k.pitch * (1.15 - 0.3 * s);          // bigger blocks ring lower
+        var ring = k.ring;
+        var loud = 0.25 + 0.2 * s;
+        if (inWater) { pitch *= 0.6; ring *= 0.3; loud *= 0.5; }   // water muffles it
+        sound.burst({ from: inWater ? 900 : 2500, to: 200, time: 0.05, loudness: loud });     // the hit
+        [1, 2.76, 5.4].forEach(function (ratio, i) {
+            sound.tone({ freq: pitch * ratio, time: ring / (i + 1), loudness: loud * 0.5 / (i + 1) });
+        });
+    }
+
     window.SKUU_LAB.solidObject = {
         title: 'Solid object',
         category: 'materials',
-        description: 'A solid block in aluminium, iron, copper, glass or a custom material. Input: material.',
+        description: 'A solid block in aluminium, iron, copper, glass or a custom material. Input: material. Its sound: sounds.knock(material, size, inWater).',
         materials: MATERIALS,
+        sounds: { knock: knock },
+        soundDemos: IDS.map(function (id) {
+            return { label: MATERIALS[id].name.en + ' knock', play: function () { knock(id, 0.5); } };
+        }).concat([{ label: 'Iron on the cylinder floor (in water)', play: function () { knock('iron', 0.5, true); } }]),
         ids: IDS,
         draw: draw,
         specimens: IDS.map(function (id) {

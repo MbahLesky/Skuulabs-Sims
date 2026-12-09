@@ -83,12 +83,57 @@ window.SKUU_LAB = window.SKUU_LAB || {};
     ctx.restore();
   }
 
+  // ---------- Water's sounds ----------
+  // Every sim with water uses these, so water sounds the same in every experiment.
+  // They are built from the sound engine (core/sound.js). Sims call them; draw() never does.
+
+  function engine() { return window.SKUU_LAB.sound; }
+
+  // Running water that keeps going. Call it every frame or when anything changes.
+  //   name:     one sound per stream ('tap', 'overflow' ...)
+  //   amount:   0 (stopped) to 1 (full flow)
+  //   fullness: 0 to 1, how full the container it falls into is. The air above the water
+  //             gets shorter as it fills, so it rings higher, as with a real glass.
+  function flow(name, amount, fullness) {
+    var f = Math.max(0, Math.min(1, fullness || 0));
+    engine().loop(name, amount, { freq: 500 + 1300 * f, q: 1.2, wobble: 180, gain: 0.22 });
+  }
+
+  // One bubble: a short note sliding UP in pitch, the way a shrinking air bubble rings
+  function bubble(delay, pitch, loudness) {
+    engine().tone({ freq: pitch, to: pitch * 1.8, time: 0.09, loudness: loudness, delay: delay });
+  }
+
+  // Something falls into the water. size: 0 (small) to 1 (big): bigger is louder and lower.
+  function splash(size) {
+    var s = Math.max(0, Math.min(1, size === undefined ? 0.5 : size));
+    engine().burst({ from: 3500 - 1500 * s, to: 300, time: 0.25 + 0.25 * s, loudness: 0.25 + 0.35 * s });
+    for (var i = 0, n = 3 + Math.round(3 * s); i < n; i++) {
+      bubble(0.05 + Math.random() * 0.45, 300 + Math.random() * 700 - 150 * s, 0.08 + 0.06 * Math.random());
+    }
+  }
+
+  // A container being emptied: a falling gurgle with big, low bubbles
+  function drain() {
+    engine().burst({ from: 1200, to: 200, time: 0.9, loudness: 0.3 });
+    for (var i = 0; i < 6; i++) bubble(0.1 + i * 0.12 + Math.random() * 0.05, 180 + Math.random() * 160, 0.12);
+  }
+
   window.SKUU_LAB.water = {
     title: 'Water',
     category: 'materials',
-    description: 'The shared liquid. Containers call fill() with their inner shape and the surface level.',
+    description: 'The shared liquid. Containers call fill() with their inner shape and the surface level. Its sounds: sounds.flow(), sounds.splash(), sounds.drain().',
     fill: fill,
     draw: draw,
+    sounds: { flow: flow, splash: splash, drain: drain },
+    // Buttons in the showcase, to hear each sound on its own
+    soundDemos: [
+      { label: 'Flowing', play: function () { flow('demo', 0.7, 0.3); setTimeout(function () { flow('demo', 0); }, 1500); } },
+      { label: 'Flowing, glass nearly full', play: function () { flow('demo', 0.7, 0.95); setTimeout(function () { flow('demo', 0); }, 1500); } },
+      { label: 'Small splash', play: function () { splash(0.1); } },
+      { label: 'Big splash', play: function () { splash(1); } },
+      { label: 'Draining', play: drain }
+    ],
     specimens: [
       { label: 'Empty',     props: { fill: 0 } },
       { label: '25% full',  props: { fill: 0.25 } },

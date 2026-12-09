@@ -34,6 +34,7 @@
       restore: 'Restore defaults',
       restoreTip: 'Reset the simulation to its starting state',
       language: 'Language',
+      soundTip: 'Sound effects on or off',
       canvasLabel: 'Simulation canvas',
       footer: 'Skuulabs'
     },
@@ -42,6 +43,7 @@
       restore: 'Rétablir les valeurs par défaut',
       restoreTip: 'Remettre la simulation à son état initial',
       language: 'Langue',
+      soundTip: 'Activer ou couper les effets sonores',
       canvasLabel: 'Zone de simulation',
       footer: 'Skuulabs'
     }
@@ -122,6 +124,19 @@
       applyLanguage();
     });
   });
+
+  // Sound on/off. The sound helper remembers the choice for every sim.
+  var sound = window.SKUU_LAB && window.SKUU_LAB.sound;
+  var soundButton = $('#sound');
+  if (sound) {
+    soundButton.setAttribute('aria-pressed', String(sound.isEnabled()));
+    soundButton.addEventListener('click', function () {
+      sound.setEnabled(!sound.isEnabled());
+      soundButton.setAttribute('aria-pressed', String(sound.isEnabled()));
+    });
+  } else {
+    soundButton.hidden = true;
+  }
 
   // Restore defaults: ask the sim to reset itself, then redraw
   $('#restore').addEventListener('click', function () {

@@ -57,9 +57,27 @@ h1 {
 }
 
 /* BUTTONS: 44px is the minimum comfortable touch target */
-.lang {
+.lang,
+.tools {
     display: flex;
     gap: 4px;
+}
+
+.tools {
+    gap: 12px;
+}
+
+/* An icon-only button: square, the icon in the middle */
+.btn.icon {
+    display: grid;
+    place-items: center;
+    padding: 0;
+}
+
+/* The speaker shows waves when sound is on, a cross when it is off */
+#sound[aria-pressed="true"] .off,
+#sound[aria-pressed="false"] .on {
+    display: none;
 }
 
 .lang button,
