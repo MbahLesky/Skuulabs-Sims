@@ -121,6 +121,33 @@ window.SKUU_SIM = (function () {
 
     function finishAnim() { anim = null; }
 
+    // ---------- Sounds ----------
+    // Each sound belongs to what makes it: water.sounds, solidObject.sounds, massBalance.sounds.
+    // The sim only says when, and how big.
+
+    function objectSize() { return state.volume / LIM.volume.max; }
+
+    function splashSound() {
+        window.SKUU_LAB.water.sounds.splash(objectSize());
+    }
+
+    // The object comes to rest: a knock in its material (muffled under water), and the
+    // balance beeps once it has a reading
+    function landSound(position, inWater) {
+        var lab = window.SKUU_LAB;
+        lab.solidObject.sounds.knock(state.material, objectSize(), inWater);
+        if (position === POS.balance) lab.massBalance.sounds.beep(0.3);
+    }
+
+    // Running water, matched to what is drawn: the tap's stream, louder with more flow and
+    // higher as the cylinder fills, and the overflow pouring into the catch beaker.
+    function waterSounds(L, level, frame, open, caught) {
+        var water = window.SKUU_LAB.water.sounds;
+        water.flow('tap', open, level / L.brim);
+        var pouring = overflowing && state.flow > 0 ? open : (frame && frame.spilling ? 0.5 : 0);
+        water.flow('overflow', 0.6 * pouring, caught / LIM.catchCapacity);
+    }
+
     // How far the water has risen when the object's bottom edge is at height yb.
     // Think of the object as a block with width w and height h in a tube of width W. Once its
     // bottom is under the surface, the water rises by (width / W) x (the part that is under).
@@ -155,9 +182,11 @@ window.SKUU_SIM = (function () {
         var level = levelForBottom(L, yb, water);
         var samples = [];
         var landedAt = null;                               // the step on which it reached the floor
+        var enteredAt = null;                              // the step on which it hit the water
 
         for (var i = 0; i < 600; i++) {
             samples.push({ yb: yb, level: level });
+            if (enteredAt === null && yb >= surface && startYb < surface && water > 0.5) enteredAt = i;
             var drag = yb >= surface ? WATER_DRAG * v : 0;   // only the part in the water slows it
             v += (G - drag) * STEP;
             yb += v * STEP;
@@ -170,7 +199,12 @@ window.SKUU_SIM = (function () {
             level += (target - level) * Math.min(1, STEP / WATER_LAG);   // flow up (or down) towards the target
             if (landedAt !== null && Math.abs(target - level) < 0.02) break;
         }
-        return { samples: samples, landedMs: (landedAt === null ? samples.length : landedAt) * STEP * 1000 };
+        return {
+            samples: samples,
+            landedMs: (landedAt === null ? samples.length : landedAt) * STEP * 1000,
+            inWater: water > 0.5,                                         // so the landing knock is muffled
+            splashMs: enteredAt === null ? null : enteredAt * STEP * 1000   // null: no water to splash in
+        };
     }
 
     // Where the object hovers before it falls: its bottom just above the mouth of the tube,
@@ -224,7 +258,12 @@ window.SKUU_SIM = (function () {
     // spill: what model.spill returned for this drop (water before it = water + spilled)
     function startMotion(from, fromInTube, spill) {
         anim = null;
-        if (reducedMotion() || !api) return;                  // no animation: it simply is where it is
+        if (reducedMotion() || !api) {                        // no animation: it simply is where it is
+            var waterBefore = state.startLevel + (spill ? spill.spilled : 0);
+            if (state.position === POS.cylinder && !fromInTube && waterBefore > 0.5) splashSound();
+            landSound(state.position, state.position === POS.cylinder && waterBefore > 0.5);
+            return;
+        }
         var r = api.canvas.getBoundingClientRect();
         var L = sceneLayout(r.width, r.height);
         var t0 = clock();
@@ -237,7 +276,8 @@ window.SKUU_SIM = (function () {
             var fall = simulateFall(L, hoverCy + L.objH / 2, state.startLevel + spilled);
             anim = {
                 kind: 'fall', t0: t0, from: from, fromInTube: fromInTube, glide: glide, spilled: spilled,
-                samples: fall.samples, landedMs: fall.landedMs,
+                samples: fall.samples, landedMs: fall.landedMs, splashMs: fall.splashMs, splashed: false,
+                inWater: fall.inWater, landed: false,
                 duration: glide + fall.landedMs + SETTLE_MS
             };
         } else {
@@ -246,10 +286,31 @@ window.SKUU_SIM = (function () {
         animationLoop();
     }
 
+    // Sounds that play on the frame something happens: the splash when the object reaches the
+    // water, the knock when it lands
+    function playDueSounds() {
+        if (!anim) return;
+        var elapsed = clock() - anim.t0;
+        if (anim.kind === 'fall') {
+            if (anim.splashMs !== null && !anim.splashed && elapsed >= anim.glide + anim.splashMs) {
+                anim.splashed = true;
+                splashSound();
+            }
+            if (!anim.landed && elapsed >= anim.glide + anim.landedMs) {
+                anim.landed = true;
+                landSound(POS.cylinder, anim.inWater);
+            }
+        } else if (!anim.landed && elapsed >= anim.duration) {
+            anim.landed = true;
+            landSound(state.position, false);
+        }
+    }
+
     // Redraw every screen frame until the animation is over
     function animationLoop() {
         if (!window.requestAnimationFrame) { api.redraw(); return; }
         window.requestAnimationFrame(function () {
+            playDueSounds();
             api.redraw();                                       // draw() clears the animation once it has run its time
             if (anim) animationLoop();
         });
@@ -495,6 +556,7 @@ window.SKUU_SIM = (function () {
         // water are drawn over the part of the stream inside the tube
         var caughtNow = frame && frame.caught !== undefined ? frame.caught : state.caught;
         var catchProps = { volume: caughtNow, capacity: LIM.catchCapacity };
+        waterSounds(L, view.level, frame, open, caughtNow);
         lab.beaker.drawBack(ctx, L.catchBox, catchProps);
         lab.tap.drawStream(ctx, L.tapLay, open, surfaceY);
 
@@ -649,6 +711,7 @@ window.SKUU_SIM = (function () {
     function emptyWater() {
         if (locked) return;   // the controls are hidden, but never trust that alone
         finishAnim();
+        if (state.startLevel + state.caught > 0.5) window.SKUU_LAB.water.sounds.drain();
         state.startLevel = 0;
         state.caught = 0;
         overflowing = false;

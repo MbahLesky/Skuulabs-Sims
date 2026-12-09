@@ -147,12 +147,19 @@ window.SKUU_LAB = window.SKUU_LAB || {};
     ctx.restore();
   }
 
+  // The balance's sound: a short electronic beep when the reading settles
+  function beep(delay) {
+    window.SKUU_LAB.sound.tone({ freq: 2000, time: 0.08, loudness: 0.12, wave: 'square', delay: delay || 0 });
+  }
+
   window.SKUU_LAB.massBalance = {
     title: 'Mass balance',
     category: 'measurement',
-    description: 'Digital top-pan balance. Inputs: mass (g), decimals, object { material }.',
+    description: 'Digital top-pan balance. Inputs: mass (g), decimals, object { material }. Its sound: sounds.beep(delay).',
     layout: layout,
     draw: draw,
+    sounds: { beep: beep },
+    soundDemos: [{ label: 'Reading beep', play: function () { beep(); } }],
     specimens: [
       { label: 'Empty, 0 g',            props: { mass: 0 } },
       { label: 'Aluminium, 135 g',      props: { mass: 135, object: { material: 'aluminium' } } },

@@ -203,3 +203,22 @@ dd {
     text-align: center;
     color: var(--i-textMuted);
 }
+/* Sound demo buttons on a card */
+.sounds {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin: 8px 0;
+}
+
+.sound-demo {
+    min-height: 36px;
+    padding: 0 10px;
+    font: inherit;
+    font-size: 0.85rem;
+    color: var(--i-text);
+    background: var(--i-surface);
+    border: 1px solid var(--i-border);
+    border-radius: var(--i-radius);
+    cursor: pointer;
+}

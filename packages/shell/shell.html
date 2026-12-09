@@ -21,11 +21,23 @@
                 <h1 id="sim-title"></h1>
                 <span id="sim-subject" class="subject"></span>
             </div>
+            <div class="tools">
+            <!-- Sound on/off, for every sim. The speaker shows waves when sound is on. -->
+            <button type="button" id="sound" class="btn icon" aria-pressed="true" data-i18n-tip="soundTip">
+                <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" focusable="false">
+                    <path d="M4 9h4l5-4v14l-5-4H4z" fill="currentColor"/>
+                    <g class="on" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+                        <path d="M16 9.5a3.5 3.5 0 0 1 0 5"/><path d="M18.5 7a7 7 0 0 1 0 10"/></g>
+                    <g class="off" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+                        <path d="M16 9l5 6M21 9l-5 6"/></g>
+                </svg>
+            </button>
             <div class="lang" role="group" data-i18n-tip="language">
                 <button type="button" data-lang="en" aria-pressed="true" data-tip-en="English"
                     data-tip-fr="Anglais">EN</button>
                 <button type="button" data-lang="fr" aria-pressed="false" data-tip-en="French"
                     data-tip-fr="Français">FR</button>
+            </div>
             </div>
         </header>
 

@@ -115,6 +115,18 @@
     card.appendChild(el('div', 'meta', (component.category || 'uncategorised') + ' · SKUU_LAB.' + key));
     if (component.description) card.appendChild(el('p', 'desc', component.description));
 
+    // Components with sounds get a button for each, to hear them on their own
+    if (component.soundDemos && component.soundDemos.length) {
+      var sounds = el('div', 'sounds');
+      component.soundDemos.forEach(function (demo) {
+        var button = el('button', 'sound-demo', '▶ ' + demo.label);
+        button.type = 'button';
+        button.addEventListener('click', demo.play);
+        sounds.appendChild(button);
+      });
+      card.appendChild(sounds);
+    }
+
     // Components with nothing to draw (like a helper) get a card with no canvases
     var specimens = component.specimens || [];
     if (typeof component.draw !== 'function' || specimens.length === 0) {
