@@ -36,7 +36,9 @@
   // the rest pours over the lip into the catch beaker, until that is full too.
   // Returns the new amounts, plus:
   //   overflowing  water is going over the lip right now
-  //   catchFull    the catch beaker is full, so the sim should close the tap
+  //   catchFull    water is overflowing and the catch beaker has no room left for it, so the sim
+  //                should close the tap. A full beaker alone is not enough: while the cylinder
+  //                still has room, the tap can run.
   function pour(water, caught, flow, dt, max, catchCapacity) {
     var added = Math.max(0, flow) * Math.max(0, dt);
     var inCylinder = Math.min(max, water + added);
@@ -47,7 +49,21 @@
       water: Math.max(water, inCylinder),     // the tap never takes water away
       caught: newCaught,
       overflowing: over > 0,
-      catchFull: newCaught >= limit
+      catchFull: over > 0 && newCaught >= limit
+    };
+  }
+
+  // Something just went into the cylinder (an object, or a bigger one). If the water would now
+  // rise above the brim, the extra spills into the catch beaker straight away.
+  // objectVolume is what is in the water (0 if nothing). Returns the new amounts and how much
+  // spilled. If the beaker cannot take it all, the rest is lost on the bench.
+  function spill(water, caught, objectVolume, brim, catchCapacity) {
+    var extra = Math.max(0, water + objectVolume - brim);
+    var limit = catchCapacity === undefined ? LIMITS.catchCapacity : catchCapacity;
+    return {
+      water: water - extra,
+      caught: Math.min(limit, caught + extra),
+      spilled: extra
     };
   }
 
@@ -192,6 +208,7 @@
     balanceReading: balanceReading,
     maxWater: maxWater,
     pour: pour,
+    spill: spill,
     levelWithObject: levelWithObject,
     isCovered: isCovered
   };

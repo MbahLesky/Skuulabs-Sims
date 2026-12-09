@@ -14,6 +14,9 @@
  *   - draws the tap at the top of its box, and the stream below it
  *   - layout(box) says where the nozzle mouth is, so a sim can put a container under it
  *   - layout(box, { mirror: true }) faces the tap the other way (wall on the right)
+ *   - handleHit(L, open, x, y) says whether a point is on the handle, and
+ *     openFromPoint(L, x, y) turns a point the handle is pulled towards into "open" (0 to 1),
+ *     so a sim can let the learner turn the handle with a mouse or a finger
  *   - layout(box, { reach: n }) adds a straight pipe n grid units long between the wall and
  *     the valve, so a sim can bring the tap out from a wall that is far away
  *   - drawStream() and drawTap() are separate, so a sim can draw the stream INSIDE a
@@ -201,7 +204,7 @@ window.SKUU_LAB = window.SKUU_LAB || {};
     metal(ctx, L.lip, false);
 
     // The handle, so a learner can see how open the tap is
-    var angle = (CLOSED_ANGLE + (OPEN_ANGLE - CLOSED_ANGLE) * clamp01(open)) * Math.PI / 180;
+    var angle = handleAngle(open) * Math.PI / 180;
     var h = L.handle;
     ctx.save();
     ctx.translate(L.pivot.x, L.pivot.y);
@@ -222,6 +225,44 @@ window.SKUU_LAB = window.SKUU_LAB || {};
     ctx.restore();
   }
 
+  // ---------- Turning the handle by hand ----------
+
+  // The handle's angle in degrees for an opening, drawn facing right
+  function handleAngle(open) {
+    return CLOSED_ANGLE + (OPEN_ANGLE - CLOSED_ANGLE) * clamp01(open);
+  }
+
+  // Where the pivot really is on screen (flipped if the tap faces left)
+  function pivotOnScreen(L) {
+    return { x: L.mirror ? 2 * L.axis - L.pivot.x : L.pivot.x, y: L.pivot.y };
+  }
+
+  // A point on the screen, seen as if the tap faced right: flip x back if it is mirrored
+  function unflip(L, x) {
+    return L.mirror ? 2 * L.axis - x : x;
+  }
+
+  // True if (x, y) is on the handle, or within pad pixels of it. The handle is a thick line
+  // from the pivot to its tip, so we measure the distance from the point to that line segment.
+  function handleHit(L, open, x, y, pad) {
+    var a = handleAngle(open) * Math.PI / 180;
+    var px = unflip(L, x) - L.pivot.x;
+    var py = y - L.pivot.y;
+    var ux = Math.cos(a), uy = Math.sin(a);                         // along the handle
+    var along = Math.max(0, Math.min(L.handle.len, px * ux + py * uy));
+    var dx = px - along * ux, dy = py - along * uy;                 // from the nearest point on it
+    return Math.sqrt(dx * dx + dy * dy) <= L.handle.w / 2 + (pad || 0);
+  }
+
+  // How open the tap is when the handle points towards (x, y).
+  // atan2 gives the angle of the direction from the pivot to the point. Straight up is closed,
+  // and turning towards the wall opens it, until fully open at OPEN_ANGLE.
+  function openFromPoint(L, x, y) {
+    var deg = Math.atan2(y - L.pivot.y, unflip(L, x) - L.pivot.x) * 180 / Math.PI;
+    if (deg > 90) deg -= 360;                       // just past "left" counts as fully open, not closed
+    return clamp01((deg - CLOSED_ANGLE) / (OPEN_ANGLE - CLOSED_ANGLE));
+  }
+
   function draw(ctx, box, props) {
     var L = layout(box, { mirror: props.mirror, reach: props.reach });
     var toY = props.streamToY === undefined ? box.y + box.h : props.streamToY;
@@ -236,6 +277,9 @@ window.SKUU_LAB = window.SKUU_LAB || {};
     layout: layout,
     drawStream: drawStream,
     drawTap: drawTap,
+    handleHit: handleHit,
+    openFromPoint: openFromPoint,
+    pivotOnScreen: pivotOnScreen,
     draw: draw,
     specimens: [
       { label: 'Closed',        props: { open: 0 } },

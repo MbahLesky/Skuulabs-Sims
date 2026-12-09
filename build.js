@@ -10,6 +10,7 @@ const path = require('path');
 
 const root = __dirname;
 const tokens = require('./packages/tokens/tokens.js');
+const lock = require('./packages/lock/encrypt.js');
 
 // ---------- Small helpers ----------
 
@@ -89,8 +90,47 @@ function checkOffline(html) {
   if (external.test(html)) fail('External reference found. Pages must work fully offline.');
 }
 
+// ---------- The passcode lock ----------
+
+// The passcode comes from an environment variable, never from a file in the project, so it
+// is not saved in Git. Set it before building:  SKUU_PASSCODE=... node build.js --all
+// No passcode: the pages are built open, as before (handy while developing).
+const PASSCODE = process.env.SKUU_PASSCODE || '';
+const UNLOCK_HOURS = Number(process.env.SKUU_UNLOCK_HOURS) > 0 ? Number(process.env.SKUU_UNLOCK_HOURS) : 8;
+let lockKey = null;    // worked out once per build: stretching the passcode is slow on purpose
+let lockSalt = null;
+
+if (PASSCODE) {
+  if (PASSCODE.length < 8) console.warn('Warning: SKUU_PASSCODE is short. Use at least 8 characters.');
+  lockSalt = lock.newSalt();
+  lockKey = lock.deriveKey(PASSCODE, lockSalt);
+  console.log(`Locking pages with SKUU_PASSCODE (unlock lasts ${UNLOCK_HOURS} h).`);
+} else if (process.env.VERCEL) {
+  // Vercel sets VERCEL=1 while it builds. A site deployed without the passcode would be open
+  // to everyone, so stop instead of publishing it.
+  fail('SKUU_PASSCODE is not set in the Vercel project. Add it under Settings > Environment Variables.');
+} else {
+  console.warn('Warning: SKUU_PASSCODE is not set. Pages are built UNLOCKED.');
+}
+
+// Wrap a finished page in the lock page: the page goes inside, encrypted
+function lockPage(html) {
+  const data = Object.assign(lock.encryptPage(html, lockKey, lockSalt), { hours: UNLOCK_HOURS });
+  return fillTemplate(read('packages/lock/lock.html'), {
+    TITLE: 'Skuulabs',
+    TOKENS_CSS: tokensToCss(),
+    LOCK_CSS: read('packages/lock/lock.css'),
+    LOCK_DATA: JSON.stringify(data),     // only base64 text and numbers, safe inside <script>
+    LOCK_JS: read('packages/lock/lock.js')
+  });
+}
+
 // Write dist/<name>.html and report its size
 function writeOutput(name, html) {
+  if (lockKey) {
+    html = lockPage(html);
+    checkOffline(html);
+  }
   const sizeKb = Buffer.byteLength(html, 'utf8') / 1024;
   if (sizeKb > 1024) console.warn(`Warning: ${sizeKb.toFixed(0)} KB is over the 1 MB budget.`);
   const distDir = path.join(root, 'dist');

@@ -124,6 +124,12 @@ window.SKUU_LAB = window.SKUU_LAB || {};
     return lay.y0 - (volume / capacity) * (lay.y0 - lay.y100);
   }
 
+  // How much the cylinder holds when filled right to the brim. The capacity mark is a little
+  // below the top of the glass (as on a real cylinder), so this is a bit more than the capacity.
+  function brimVolume(lay, capacity) {
+    return capacity * (lay.y0 - lay.innerTop) / (lay.y0 - lay.y100);
+  }
+
   // ---------- Path helpers: they build a path, they do not fill or stroke it ----------
 
   // Walks through a list of corner points, rounding each corner by its own radius r.
@@ -469,6 +475,7 @@ window.SKUU_LAB = window.SKUU_LAB || {};
     description: 'Glass measuring cylinder. Inputs: volume (cm3), capacity (cm3), later meniscus and zoom.',
     layout: layout,
     yForVolume: yForVolume,
+    brimVolume: brimVolume,
     cavityPath: cavityPath,
     drawGlassBack: drawGlassBack,
     drawGlassFront: drawGlassFront,

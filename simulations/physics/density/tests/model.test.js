@@ -311,5 +311,36 @@ check('levelWithObject matches what the drawing does (levelForBottom at the floo
   });
 });
 
+check('pour: a full catch beaker does NOT close the tap while the cylinder has room', () => {
+  const r = model.pour(60, 100, 5, 0.1, 110, 100);
+  near(r.water, 60.5);
+  assert.strictEqual(r.catchFull, false);
+});
+
+check('spill: dropping 20 cm3 into a cylinder full to the brim sends 20 to the beaker', () => {
+  const r = model.spill(110, 0, 20, 110, 100);
+  near(r.water, 90);
+  near(r.caught, 20);
+  near(r.spilled, 20);
+});
+
+check('spill: nothing spills when there is room', () => {
+  const r = model.spill(50, 5, 20, 110, 100);
+  near(r.water, 50);
+  near(r.caught, 5);
+  near(r.spilled, 0);
+});
+
+check('spill: only the part above the brim spills', () => {
+  const r = model.spill(100, 0, 20, 110, 100);   // 120 would be 10 over
+  near(r.water, 90);
+  near(r.caught, 10);
+});
+
+check('spill: the beaker never goes over its capacity', () => {
+  const r = model.spill(110, 95, 20, 110, 100);
+  near(r.caught, 100);
+});
+
 console.log('\n' + passed + ' passed, ' + failed + ' failed');
 process.exit(failed === 0 ? 0 : 1);

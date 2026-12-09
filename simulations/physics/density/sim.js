@@ -127,14 +127,15 @@ window.SKUU_SIM = (function () {
     // The part under is measured from the surface AFTER it has risen, so we solve for both
     // together: depth = (yb - surface) / (1 - k), with k = w / W. When the whole object is
     // under, the rise is exactly the object's volume, so the end of the fall matches the scale.
-    function levelForBottom(L, yb) {
+    function levelForBottom(L, yb, water) {
+        if (water === undefined) water = state.startLevel;
         var lay = L.cylLay;
         var capacity = model.LIMITS.capacity;
         var pxPerUnit = (lay.y0 - lay.y100) / capacity;
         var k = L.objW / (lay.innerRight - lay.innerLeft);
-        var surface = window.SKUU_LAB.graduatedCylinder.yForVolume(lay, state.startLevel, capacity);
+        var surface = window.SKUU_LAB.graduatedCylinder.yForVolume(lay, water, capacity);
         var depth = Math.min(L.objH, Math.max(0, (yb - surface) / (1 - k)));
-        return state.startLevel + (k * depth) / pxPerUnit;
+        return water + (k * depth) / pxPerUnit;
     }
 
     // The centre of the object's resting place on the bench or the balance
@@ -146,12 +147,12 @@ window.SKUU_SIM = (function () {
     // Work out the whole fall in small steps, once, when it starts. Doing it step by step lets us
     // include things that have no simple formula: the object slowing down in the water, and the
     // water lagging a little behind it. Each frame then just looks up the right moment.
-    function simulateFall(L, startYb) {
+    function simulateFall(L, startYb, water) {
         var lay = L.cylLay;
-        var surface = window.SKUU_LAB.graduatedCylinder.yForVolume(lay, state.startLevel, model.LIMITS.capacity);
+        var surface = window.SKUU_LAB.graduatedCylinder.yForVolume(lay, water, model.LIMITS.capacity);
         var yb = startYb;                                  // the object's bottom edge
         var v = 0;                                         // speed, pixels per second, downwards
-        var level = levelForBottom(L, yb);
+        var level = levelForBottom(L, yb, water);
         var samples = [];
         var landedAt = null;                               // the step on which it reached the floor
 
@@ -165,7 +166,7 @@ window.SKUU_SIM = (function () {
                 v = 0;
                 if (landedAt === null) landedAt = i + 1;
             }
-            var target = levelForBottom(L, yb);
+            var target = levelForBottom(L, yb, water);
             level += (target - level) * Math.min(1, STEP / WATER_LAG);   // flow up (or down) towards the target
             if (landedAt !== null && Math.abs(target - level) < 0.02) break;
         }
@@ -207,11 +208,21 @@ window.SKUU_SIM = (function () {
         var f = pos - i;                                                                    // between two steps
         var since = Math.max(0, ms - a.landedMs) / 1000;                                    // seconds since landing
         var ripple = 0.9 * Math.exp(-6 * since) * Math.sin(2 * Math.PI * 3.5 * since);      // cm3, dies away
-        return { mode: 'tube', yb: s0.yb + (s1.yb - s0.yb) * f, level: s0.level + (s1.level - s0.level) * f + ripple };
+        var level = s0.level + (s1.level - s0.level) * f;
+        // Water pushed above the brim has gone over the lip: the level stays at the brim, and
+        // the part of the spill not yet out is taken off what the beaker shows
+        var over = Math.max(0, Math.min(a.spilled, level - L.brim));
+        var spilling = a.spilled > 0 && level >= L.brim - 0.05 && over < a.spilled - 0.05;
+        return {
+            mode: 'tube', yb: s0.yb + (s1.yb - s0.yb) * f,
+            level: Math.min(L.brim, level + ripple),
+            caught: state.caught - (a.spilled - over), spilling: spilling
+        };
     }
 
     // Start moving the object to state.position, from where it is now
-    function startMotion(from, fromInTube) {
+    // spill: what model.spill returned for this drop (water before it = water + spilled)
+    function startMotion(from, fromInTube, spill) {
         anim = null;
         if (reducedMotion() || !api) return;                  // no animation: it simply is where it is
         var r = api.canvas.getBoundingClientRect();
@@ -222,9 +233,10 @@ window.SKUU_SIM = (function () {
             var lay = L.cylLay;
             var hoverCy = hoverCentreY(L, from, fromInTube);
             var glide = fromInTube ? 0 : HOVER_MS;
-            var fall = simulateFall(L, hoverCy + L.objH / 2);
+            var spilled = spill ? spill.spilled : 0;
+            var fall = simulateFall(L, hoverCy + L.objH / 2, state.startLevel + spilled);
             anim = {
-                kind: 'fall', t0: t0, from: from, fromInTube: fromInTube, glide: glide,
+                kind: 'fall', t0: t0, from: from, fromInTube: fromInTube, glide: glide, spilled: spilled,
                 samples: fall.samples, landedMs: fall.landedMs,
                 duration: glide + fall.landedMs + SETTLE_MS
             };
@@ -272,10 +284,10 @@ window.SKUU_SIM = (function () {
             posBenchTip: 'Put the object on the bench',
             posBalanceTip: 'Put the object on the balance to read its mass',
             posCylinderTip: 'Drop the object into the cylinder',
-            dragHint: 'Drag the object onto the balance or into the cylinder, or use the buttons.',
+            dragHint: 'Drag the object onto the balance or into the cylinder, or use the buttons. Turn the tap’s blue handle to let water flow.',
             showCalc: 'Show calculation',
             showCalcTip: 'Show or hide the calculation of mass, volume and density',
-            overflow: 'The water would overflow the cylinder (above 100 cm³). Lower the volume or use less water.',
+            spilled: 'The cylinder was too full: the water the object pushed up ran over into the catch beaker.',
             lockedNote: 'Your experiment has chosen the object and the water level.',
             whereBench: 'The object is on the bench.',
             whereBalance: 'The object is on the balance.',
@@ -308,10 +320,10 @@ window.SKUU_SIM = (function () {
             posBenchTip: 'Poser l’objet sur la paillasse',
             posBalanceTip: 'Poser l’objet sur la balance pour lire sa masse',
             posCylinderTip: 'Plonger l’objet dans l’éprouvette',
-            dragHint: 'Faites glisser l’objet sur la balance ou dans l’éprouvette, ou utilisez les boutons.',
+            dragHint: 'Faites glisser l’objet sur la balance ou dans l’éprouvette, ou utilisez les boutons. Tournez la poignée bleue du robinet pour faire couler l’eau.',
             showCalc: 'Afficher le calcul',
             showCalcTip: 'Afficher ou masquer le calcul de la masse, du volume et de la masse volumique',
-            overflow: 'L’eau déborderait de l’éprouvette (plus de 100 cm³). Diminuez le volume ou utilisez moins d’eau.',
+            spilled: 'L’éprouvette était trop pleine : l’eau poussée par l’objet a débordé dans le bécher.',
             lockedNote: 'Votre expérience a choisi l’objet et le niveau d’eau.',
             whereBench: 'L’objet est sur la paillasse.',
             whereBalance: 'L’objet est sur la balance.',
@@ -378,6 +390,7 @@ window.SKUU_SIM = (function () {
         return {
             benchY: benchY, benchTop: benchTop, spot: spot, balBox: balBox, cylBox: cylBox, bal: bal, cylLay: cylLay,
             catchBox: catchBox, catchLay: catchLay,
+            brim: lab.graduatedCylinder.brimVolume(cylLay, model.LIMITS.capacity),   // full to the top of the glass, cm3
             tapBox: tapBox, tapLay: lab.tap.layout(tapBox, tapOpts),
             lensBox: lensBox,
             objW: size.w, objH: size.h,
@@ -423,9 +436,7 @@ window.SKUU_SIM = (function () {
         var box = null;
         if (target === model.POSITIONS.balance) {
             box = { x: L.bal.pan.x - 8, y: L.bal.panTop - L.objH - 10, w: L.bal.pan.w + 16, h: L.objH + 14 };
-        } else if (target === model.POSITIONS.cylinder &&
-            !model.wouldOverflow(state.startLevel, state.volume, model.LIMITS.capacity)) {
-            // (no outline when the drop would be refused, which tells the learner it won't work)
+        } else if (target === model.POSITIONS.cylinder) {
             var c = L.cylLay;
             box = { x: c.lipLeft - 6, y: c.tubeTop - 6, w: c.lipRight - c.lipLeft + 12, h: c.baseTop - c.tubeTop + 6 };
         }
@@ -451,7 +462,7 @@ window.SKUU_SIM = (function () {
         }
         if (drag) {
             var yb = drag.cy + L.objH / 2;                    // carried by hand: the water follows the object at once
-            return drag.inTube ? inTube(yb, levelForBottom(L, yb)) : { level: state.startLevel };
+            return drag.inTube ? inTube(yb, Math.min(L.brim, levelForBottom(L, yb))) : { level: state.startLevel };
         }
         if (frame) return frame.mode === 'tube' ? inTube(frame.yb, frame.level) : { level: state.startLevel };
         if (state.position === POS.cylinder) {
@@ -482,7 +493,8 @@ window.SKUU_SIM = (function () {
 
         // The catch beaker's back and water, then the tap's stream, so the cylinder's glass and
         // water are drawn over the part of the stream inside the tube
-        var catchProps = { volume: state.caught, capacity: LIM.catchCapacity };
+        var caughtNow = frame && frame.caught !== undefined ? frame.caught : state.caught;
+        var catchProps = { volume: caughtNow, capacity: LIM.catchCapacity };
         lab.beaker.drawBack(ctx, L.catchBox, catchProps);
         lab.tap.drawStream(ctx, L.tapLay, open, surfaceY);
 
@@ -493,7 +505,8 @@ window.SKUU_SIM = (function () {
         });
 
         // The overflow runs over the lip and down the outside of the glass into the catch beaker
-        if (overflowing && state.flow > 0) drawOverflow(ctx, L, open);
+        if (overflowing && state.flow > 0) drawOverflow(ctx, L, open, caughtNow);
+        else if (frame && frame.spilling) drawOverflow(ctx, L, 0.6, caughtNow);
         lab.beaker.drawFront(ctx, L.catchBox, catchProps);
 
         lab.tap.drawTap(ctx, L.tapLay, open);
@@ -527,13 +540,13 @@ window.SKUU_SIM = (function () {
             ctx.ellipse(lay.cx, surfaceY, lay.tubeW * 0.7, lay.tubeW * 0.32, 0, 0, 2 * Math.PI);
             ctx.stroke();
             ctx.restore();
-            lab.meniscusLens.draw(ctx, L.lensBox, { level: view.level });
+            lab.meniscusLens.draw(ctx, L.lensBox, { level: view.level, max: LIM.capacity });
         }
     }
 
     // The overflow: water spills over the left side of the lip and arcs down into the catch
     // beaker beside the cylinder. Its width follows the flow.
-    function drawOverflow(ctx, L, open) {
+    function drawOverflow(ctx, L, open, caught) {
         var lay = L.cylLay;
         var cl = L.catchLay;
         var t = tokens.apparatus;
@@ -541,7 +554,7 @@ window.SKUU_SIM = (function () {
         var x0 = lay.lipLeft + lw / 2;
         var y0 = lay.lipTop + lw / 2;
         var x1 = cl.cx + cl.w * 0.1;                        // lands a little right of the middle
-        var y1 = cl.surfaceY(state.caught, LIM.catchCapacity);
+        var y1 = cl.surfaceY(caught, LIM.catchCapacity);
         ctx.save();
         ctx.strokeStyle = t.waterDeep;
         ctx.globalAlpha = 0.85;
@@ -575,8 +588,15 @@ window.SKUU_SIM = (function () {
     }
 
     // Pour dt seconds of water. Separate from the loop, so the tests can call it directly.
+    // How much the glass holds right to the top. The 100 mark is a little below the rim, so the
+    // water keeps rising past it and only spills once it reaches the rim: the overflow starts
+    // from the top of the water.
+    function brim() {
+        return lastLayout ? lastLayout.brim : LIM.capacity;
+    }
+
     function tapStep(dt) {
-        var max = model.maxWater(state.volume, objectInCylinder(), LIM.capacity);
+        var max = model.maxWater(state.volume, objectInCylinder(), brim());
         var r = model.pour(state.startLevel, state.caught, state.flow, dt, max, LIM.catchCapacity);
         var wasOverflowing = overflowing;
         state.startLevel = r.water;
@@ -643,16 +663,22 @@ window.SKUU_SIM = (function () {
         api.redraw();
     }
 
-    // Called after any change. An object in the cylinder that would now overflow goes
-    // back to the bench, with a message.
+    // With the object in the cylinder, water above the brim runs over into the catch beaker.
+    // Returns what model.spill worked out, and says so in the message when any spilled.
+    function spillIfOver() {
+        if (state.position !== POS.cylinder) return null;
+        var r = model.spill(state.startLevel, state.caught, state.volume, brim(), LIM.catchCapacity);
+        state.startLevel = r.water;
+        state.caught = r.caught;
+        if (r.spilled > 0) state.message = 'spilled';
+        return r;
+    }
+
+    // Called after any change. A bigger object or more water in a full cylinder spills over.
     function afterChange() {
         finishAnim();                                  // a slider moved: snap any animation to its end
-        if (state.position === POS.cylinder && model.wouldOverflow(state.startLevel, state.volume, LIM.capacity)) {
-            state.position = POS.bench;
-            state.message = 'overflow';
-        } else {
-            state.message = null;
-        }
+        state.message = null;
+        spillIfOver();
         refresh();
         api.redraw();
     }
@@ -691,15 +717,10 @@ window.SKUU_SIM = (function () {
         refresh();                                    // the scene does not change, so no redraw
     }
 
-    // Move the object. A drop that would overflow is refused with a message.
+    // Move the object. Dropped into a full cylinder, the water it pushes up spills into the beaker.
     function place(position) {
         if (drag) return;                              // ignore the buttons while carrying
         finishAnim();
-        if (position === POS.cylinder && model.wouldOverflow(state.startLevel, state.volume, LIM.capacity)) {
-            state.message = 'overflow';
-            refresh();
-            return;
-        }
         if (position === state.position) { refresh(); return; }
 
         // Animate from where the object is resting now
@@ -710,8 +731,9 @@ window.SKUU_SIM = (function () {
 
         state.position = position;
         state.message = null;
+        var spill = spillIfOver();
         refresh();
-        startMotion(from, false);
+        startMotion(from, false, spill);
         api.redraw();
     }
 
@@ -751,11 +773,33 @@ window.SKUU_SIM = (function () {
         return POS.cylinder;
     }
 
+    // ---------- Turning the tap's handle ----------
+    // Press on the blue handle and move: the handle points towards the pointer, and how far it
+    // has turned sets the flow. The slider does the same for the keyboard.
+
+    var tapDrag = false;
+    var HANDLE_PAD = 14;   // extra pixels around the handle, so a finger can catch it
+
+    function isOverHandle(p, L) {
+        return !locked && window.SKUU_LAB.tap.handleHit(L.tapLay, state.flow / LIM.flow.max, p.x, p.y, HANDLE_PAD);
+    }
+
+    function turnHandle(p, L) {
+        setFlow(window.SKUU_LAB.tap.openFromPoint(L.tapLay, p.x, p.y) * LIM.flow.max);
+    }
+
     function onPointerDown(e) {
-        if (drag || (e.button !== undefined && e.button !== 0)) return;
-        finishAnim();                                  // grabbing it ends any animation, wherever it got to
+        if (drag || tapDrag || (e.button !== undefined && e.button !== 0)) return;
         var p = pointerPoint(e);
         var L = sceneLayout(p.w, p.h);
+        if (isOverHandle(p, L)) {
+            tapDrag = true;
+            if (e.preventDefault) e.preventDefault();
+            if (api.canvas.setPointerCapture && e.pointerId !== undefined) api.canvas.setPointerCapture(e.pointerId);
+            api.canvas.style.cursor = 'grabbing';
+            return;                                    // a press on the handle only grabs it: no jump
+        }
+        finishAnim();                                  // grabbing it ends any animation, wherever it got to
         if (!isOverObject(p, L)) return;
 
         var r = objectRectNow(L);
@@ -777,8 +821,10 @@ window.SKUU_SIM = (function () {
     function onPointerMove(e) {
         var p = pointerPoint(e);
         var L = sceneLayout(p.w, p.h);
+        if (tapDrag) { turnHandle(p, L); return; }
         if (!drag) {
-            api.canvas.style.cursor = isOverObject(p, L) ? 'grab' : '';   // a hint that it can be picked up
+            // a hint that it can be picked up (the object) or turned (the handle)
+            api.canvas.style.cursor = (isOverObject(p, L) || isOverHandle(p, L)) ? 'grab' : '';
             return;
         }
         // Follow the pointer, but keep the whole object inside the canvas
@@ -805,24 +851,25 @@ window.SKUU_SIM = (function () {
         scheduleRedraw();
     }
 
-    // Drop (or cancel). A cancelled or refused drop puts the object back where it came from.
+    // Drop (or cancel). A cancelled drop puts the object back where it came from.
     function endDrag(cancelled) {
+        if (tapDrag) {                                 // letting go of the handle leaves the tap as it is
+            tapDrag = false;
+            api.canvas.style.cursor = '';
+            return;
+        }
         if (!drag) return;
         var target = cancelled ? drag.from : drag.over;
-        if (target === POS.cylinder && model.wouldOverflow(state.startLevel, state.volume, LIM.capacity)) {
-            target = drag.from;
-            state.message = 'overflow';
-        } else {
-            state.message = null;
-        }
+        state.message = null;
         // Remember where the object is, so the animation carries on from there
         var from = { cx: drag.cx, cy: drag.cy };
         var fromInTube = drag.inTube;
         state.position = target;
         drag = null;
         api.canvas.style.cursor = '';
+        var spill = spillIfOver();
         refresh();
-        startMotion(from, fromInTube && target === POS.cylinder);
+        startMotion(from, fromInTube && target === POS.cylinder, spill);
         api.redraw();
     }
 
@@ -1101,6 +1148,7 @@ window.SKUU_SIM = (function () {
             state = copyOf(startState);   // the assigned object, if there is one (and the tap closed)
             drag = null;
             anim = null;
+            tapDrag = false;
             overflowing = false;          // the tap loop sees flow 0 and stops by itself
             if (api) api.canvas.style.cursor = '';
             refresh();
@@ -1126,6 +1174,12 @@ window.SKUU_SIM = (function () {
             },
             level: function () { return waterLevel(); },
             isOverflowing: function () { return overflowing; },
+            brim: function () { return brim(); },
+            handle: function (w, h) {
+                var L = sceneLayout(w, h);
+                var tap = window.SKUU_LAB.tap;
+                return { pivot: tap.pivotOnScreen(L.tapLay), len: L.tapLay.handle.len, mirror: L.tapLay.mirror };
+            },
             layout: function (w, h) { return sceneLayout(w, h); }
         }
     };

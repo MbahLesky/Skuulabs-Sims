@@ -1,0 +1,3 @@
+# Built pages: Vercel builds them from source, with the passcode lock.
+# A copy in Git would be unlocked, so it stays out.
+dist/

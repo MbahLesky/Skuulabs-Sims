@@ -8,6 +8,7 @@
  * Inputs (props):
  *   level   the level to show in the middle of the lens, in cm3. Default 0.
  *   span    how many cm3 the lens shows above and below the level. Default 4.
+ *   max     the top mark of the scale (e.g. 100): no marks above it. Default: none.
  *   guide   draw a dashed line at the bottom of the meniscus (where to read). Default true.
  *
  * What it does:
@@ -104,6 +105,7 @@ window.SKUU_LAB = window.SKUU_LAB || {};
     ctx.lineWidth = Math.max(1, inner * 0.015);
     var from = Math.floor(level - span - 1);
     var to = Math.ceil(level + span + 1);
+    if (props.max !== undefined) to = Math.min(to, props.max);   // the real scale stops here
     for (var v = Math.max(0, from); v <= to; v++) {
       var y = yFor(v);
       var major = v % 5 === 0;

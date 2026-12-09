@@ -1,0 +1,33 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <!-- The build script writes this page when SKUU_PASSCODE is set. The real page is inside,
+         encrypted: only the right passcode can open it. -->
+    <title>{{TITLE}}</title>
+    <style>
+        {{TOKENS_CSS}}
+        {{LOCK_CSS}}
+    </style>
+</head>
+
+<body>
+    <main class="lock" hidden>
+        <h1>Skuulabs</h1>
+        <form>
+            <label for="passcode">Passcode · Code d’accès</label>
+            <input id="passcode" type="password" autocomplete="current-password" required>
+            <button type="submit">Open · Ouvrir</button>
+            <p class="message" role="alert" aria-live="assertive"></p>
+        </form>
+    </main>
+    <noscript>This page needs JavaScript. · Cette page a besoin de JavaScript.</noscript>
+    <script>
+        window.SKUU_LOCK = {{LOCK_DATA}};
+        {{LOCK_JS}}
+    </script>
+</body>
+
+</html>
