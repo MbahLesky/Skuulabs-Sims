@@ -171,5 +171,64 @@ check('Every preset material is denser than water, so it sinks', () => {
   });
 });
 
+// ---------- Parameters from the app or the URL ----------
+
+const IDS = ['aluminium', 'iron', 'copper', 'glass', 'custom'];
+const DEF = { material: 'aluminium', volume: 20, startLevel: 50, customMass: 60 };
+const params = raw => model.normaliseParams(raw, IDS, DEF);
+
+check('No parameters: the defaults, not locked', () => {
+  const p = params(undefined);
+  assert.strictEqual(p.material, 'aluminium');
+  assert.strictEqual(p.volume, 20);
+  assert.strictEqual(p.startLevel, 50);
+  assert.strictEqual(p.locked, false);
+  assert.strictEqual(p.warnings.length, 0);
+});
+
+check('Values from the app (numbers) are used', () => {
+  const p = params({ material: 'iron', volume: 30, startLevel: 40, locked: true });
+  assert.strictEqual(p.material, 'iron');
+  assert.strictEqual(p.volume, 30);
+  assert.strictEqual(p.startLevel, 40);
+  assert.strictEqual(p.locked, true);
+});
+
+check('Values from the URL (text) are used', () => {
+  const p = params({ material: 'copper', volume: '25', startLevel: '35', locked: '1' });
+  assert.strictEqual(p.volume, 25);
+  assert.strictEqual(p.startLevel, 35);
+  assert.strictEqual(p.locked, true);
+  assert.strictEqual(params({ locked: 'true' }).locked, true);
+  assert.strictEqual(params({ locked: '0' }).locked, false);
+});
+
+check('An unknown material keeps the default and gives a warning', () => {
+  const p = params({ material: 'gold' });
+  assert.strictEqual(p.material, 'aluminium');
+  assert.strictEqual(p.warnings.length, 1);
+});
+
+check('Numbers out of range are clamped; nonsense is ignored', () => {
+  assert.strictEqual(params({ volume: 500 }).volume, L.volume.max);
+  assert.strictEqual(params({ volume: 1 }).volume, L.volume.min);
+  assert.strictEqual(params({ startLevel: 5 }).startLevel, L.startLevel.min);
+  assert.strictEqual(params({ volume: 'abc' }).volume, 20);
+  assert.strictEqual(params({ volume: '' }).volume, 20);
+});
+
+check('An assigned object that would overflow lowers the starting level', () => {
+  const p = params({ volume: 50, startLevel: 60 });   // 110 is above 100
+  assert.strictEqual(p.startLevel, 50);
+  assert.ok(!model.wouldOverflow(p.startLevel, p.volume));
+  assert.strictEqual(p.warnings.length, 1);
+});
+
+check('A Custom mass is kept in range and must sink', () => {
+  near(params({ material: 'custom', mass: 100, volume: 40 }).customMass, 100);
+  near(params({ material: 'custom', mass: 10, volume: 50 }).customMass, 55);   // raised so it sinks
+  near(params({ material: 'custom', mass: 9999 }).customMass, L.customMass.max);
+});
+
 console.log('\n' + passed + ' passed, ' + failed + ' failed');
 process.exit(failed === 0 ? 0 : 1);
