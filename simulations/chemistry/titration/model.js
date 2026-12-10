@@ -195,6 +195,76 @@
     return { ok: Math.abs(n - expected) <= Math.abs(expected) * LIMITS.answerTolerance, reason: 'value', value: n };
   }
 
+  // ---------- Technique: what a careless step does to the result ----------
+  // The same mistakes a GCE paper asks about under "sources of error".
+  var TECHNIQUE = {
+    rinseDilution: 0.97,  // a burette or pipette left wet with water (not rinsed with its own
+                          // solution) dilutes what goes in it by about 3%
+    flaskExtra: 0.5,      // cm3 of FA 2 left on the walls of a flask rinsed with FA 2
+    jetAir: 0.3,          // cm3 of air in the jet when the burette is not run off after filling
+    funnelHold: 0.3,      // cm3 left in a funnel on the burette; it drips in during the titration
+    funnelTime: 20,       // s: how fast that funnel drains (time constant)
+    pipetteSlack: 0.004   // a pipette within this share of the mark (0.1 cm3) counts as on it
+  };
+  var RINSES = {
+    burette: ['fa1', 'water', 'none'],
+    pipette: ['fa2', 'water', 'none'],
+    flask: ['water', 'fa2', 'none']
+  };
+
+  // The volume the pipette delivers when filled to `fill` (1 = exactly to the mark)
+  function pipetteVolume(fill) { return LIMITS.pipette * fill; }
+
+  // The end point for THIS flask, after the learner's own preparation:
+  //   prep.buretteRinse  'fa1' (right), 'water' or 'none' (the acid is diluted: more is needed)
+  //   prep.pipetteRinse  'fa2' (right), 'water' or 'none' (the base is diluted: less is needed)
+  //   prep.flaskRinse    'water' or 'none' (right), 'fa2' (extra base on the walls: more needed)
+  //   prep.pipetteVolume cm3 actually pipetted
+  function endPointFor(reactionId, acidConc, prep) {
+    var r = REACTIONS[reactionId];
+    var acid = acidConc * (prep.buretteRinse === 'fa1' ? 1 : TECHNIQUE.rinseDilution);
+    var baseVolume = (prep.pipetteVolume === undefined ? LIMITS.pipette : prep.pipetteVolume) *
+      (prep.pipetteRinse === 'fa2' ? 1 : TECHNIQUE.rinseDilution);
+    if (prep.flaskRinse === 'fa2') baseVolume += TECHNIQUE.flaskExtra;
+    return r.baseConc * baseVolume / 1000 * r.acidPerBase / acid * 1000;
+  }
+
+  // Liquid leaving the tap first fills an empty jet. Returns how much really comes out, and the
+  // air left in the jet. (The reading still goes up by the full amount: that is the error.)
+  function throughJet(volume, air) {
+    var fill = Math.min(volume, air);
+    return { out: volume - fill, air: air - fill };
+  }
+
+  // A funnel left in the burette drains into it: how much is left after dt seconds
+  function funnelLeft(amount, dt) {
+    return amount * Math.exp(-dt / TECHNIQUE.funnelTime);
+  }
+
+  // Reading the scale with the eye above or below the meniscus (parallax). eyeAbove is how far
+  // the eye is above the meniscus, in pixels. Looking down on a burette, the mark that lines up
+  // with the meniscus is further down the scale, so the reading looks too LARGE; looking up, too
+  // small. Within 6 pixels the eye counts as level. Returns the error, cm3 (at most 0.4).
+  function parallax(eyeAbove) {
+    if (Math.abs(eyeAbove) < 6) return 0;
+    return clamp(eyeAbove * 0.003, -0.4, 0.4);
+  }
+
+  // What went wrong in one titration, and which way it pushed the titre.
+  // run: { buretteRinse, pipetteRinse, flaskRinse, pipetteFill, jetAir, funnel }
+  // Returns a list of { id, effect } with effect 'larger' or 'smaller'.
+  function techniqueReport(run) {
+    var out = [];
+    if (run.buretteRinse !== 'fa1') out.push({ id: 'buretteRinse', effect: 'larger' });
+    if (run.pipetteRinse !== 'fa2') out.push({ id: 'pipetteRinse', effect: 'smaller' });
+    if (run.flaskRinse === 'fa2') out.push({ id: 'flaskRinse', effect: 'larger' });
+    if (run.pipetteFill > 1 + TECHNIQUE.pipetteSlack) out.push({ id: 'pipetteHigh', effect: 'larger' });
+    if (run.pipetteFill < 1 - TECHNIQUE.pipetteSlack) out.push({ id: 'pipetteLow', effect: 'smaller' });
+    if (run.jetAir > 0.01) out.push({ id: 'jetAir', effect: 'larger' });
+    if (run.funnel) out.push({ id: 'funnel', effect: 'smaller' });
+    return out;
+  }
+
   // Teacher settings from the app (SKUU_PARAMS) or the address. Anything wrong is left at its
   // default, with a warning. A fixed concentration is kept only if its titre fits the burette.
   function normaliseParams(raw) {
@@ -248,7 +318,15 @@
     concordant: concordant,
     calculation: calculation,
     checkAnswer: checkAnswer,
-    normaliseParams: normaliseParams
+    normaliseParams: normaliseParams,
+    TECHNIQUE: TECHNIQUE,
+    RINSES: RINSES,
+    pipetteVolume: pipetteVolume,
+    endPointFor: endPointFor,
+    throughJet: throughJet,
+    funnelLeft: funnelLeft,
+    parallax: parallax,
+    techniqueReport: techniqueReport
   };
 
   if (typeof module !== 'undefined' && module.exports) {

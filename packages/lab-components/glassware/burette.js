@@ -11,6 +11,8 @@
  *   open      how far the tap is open, 0 (closed) to 1 (fully open). Default 0.
  *   tint      the liquid's colour, as for water.fill. Default: plain (colourless).
  *   capacity  the bottom mark. Default 50.
+ *   jetAir    how much of the jet below the tap is air, 0 to 1: just after filling, the jet is
+ *             empty until some liquid is run through the tap. Default 0 (full).
  *
  * What it does:
  *   - draws the glass, the liquid, the scale (a mark every 1 cm3, a number every 5),
@@ -202,10 +204,11 @@ window.SKUU_LAB = window.SKUU_LAB || {};
         // The liquid: from the surface all the way down through the tap to the tip
         if (water && !props.empty) {
             var surface = Math.max(lay.top + 2, lay.yForReading(props.reading || 0));
+            var air = clamp01(props.jetAir);
             water.fill(ctx, {
                 clip: function (c) { cavity(c, lay); },
                 left: lay.left, right: lay.right,
-                surfaceY: surface, bottomY: lay.tipY,
+                surfaceY: surface, bottomY: lay.tipY - (lay.tipY - lay.tapY) * air,
                 tint: props.tint
             });
         }
@@ -235,7 +238,7 @@ window.SKUU_LAB = window.SKUU_LAB || {};
     window.SKUU_LAB.burette = {
         title: 'Burette',
         category: 'glassware',
-        description: '50 cm³ burette, scale read downwards. Inputs: reading, open, tint, empty. Tap turned by its handle (handleHit, openFromPoint).',
+        description: '50 cm³ burette, scale read downwards. Inputs: reading, open, tint, empty, jetAir. Tap turned by its handle (handleHit, openFromPoint).',
         layout: layout,
         handleHit: handleHit,
         openFromPoint: openFromPoint,
@@ -244,7 +247,8 @@ window.SKUU_LAB = window.SKUU_LAB || {};
             { label: 'Filled to 0.00', props: { reading: 0 } },
             { label: 'At 23.45, tap half open', props: { reading: 23.45, open: 0.5 } },
             { label: 'Coloured, tap open', props: { reading: 41, open: 1, tint: 'rgba(214, 52, 52, 0.4)' } },
-            { label: 'Empty', props: { empty: true } }
+            { label: 'Empty', props: { empty: true } },
+            { label: 'Air in the jet', props: { reading: 0.4, jetAir: 1 } }
         ]
     };
 })();

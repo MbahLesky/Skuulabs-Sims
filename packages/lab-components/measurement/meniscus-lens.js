@@ -14,6 +14,7 @@
  *   every   a number every this many cm3. Default 5; 1 for a burette.
  *   down    true if the numbers grow DOWNWARDS, as on a burette. Default false.
  *   tint    the liquid's colour, as for water.fill. Default: plain water.
+ *   labels  false: marks only, no numbers (e.g. the single mark of a pipette). Default true.
  *
  * What it does:
  *   - draws a lens frame, the scale with a mark for every 1 cm3 and a number every 5,
@@ -125,7 +126,7 @@ window.SKUU_LAB = window.SKUU_LAB || {};
       ctx.moveTo(wallL + wallW, y);
       ctx.lineTo(wallL + wallW + len, y);
       ctx.stroke();
-      if (major) ctx.fillText(String(Math.round(k * step * 100) / 100), wallL + wallW + len + inner * 0.05, y);
+      if (major && props.labels !== false) ctx.fillText(String(Math.round(k * step * 100) / 100), wallL + wallW + len + inner * 0.05, y);
     }
 
     // Where to read: a dashed line along the bottom of the curve
