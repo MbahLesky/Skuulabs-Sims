@@ -2,9 +2,12 @@
  * TITRATION SIM (GCE O Level Chemistry)
  *
  * FA 1, an acid of unknown concentration, is titrated against 25.0 cm3 of FA 2, a base of
- * known concentration. The learner fills the burette, pipettes FA 2, chooses and adds the
- * indicator, titrates (the burette tap, drop by drop near the end point, swirling), reads the
- * burette, fills in the results table, and works out the concentration of FA 1.
+ * known concentration. By hand, as at the bench: the learner rinses the burette and fills it
+ * through a funnel, rinses the pipette, draws FA 2 up to the mark with the filler and runs it
+ * into the flask, adds the indicator drop by drop, stands the flask under the burette,
+ * titrates (the tap, drop by drop near the end point, swirling), reads the burette with the
+ * eye level, fills in the results table, and works out the concentration of FA 1. Careless
+ * technique is allowed and changes the titre; the technique review shows how at the end.
  *
  * The science lives in model.js. The equipment lives in lab-components.
  * The sim itself only holds the state, arranges the scene, and wires the controls.
@@ -19,8 +22,13 @@ function restart() {
     state = freshState();
     entries = freshEntries();
     anim = null;
+    pouring = false;
     falling = [];
     swirlUntil = 0;
+    squeezeUntil = 0;
+    dripCarry = 0;
+    carry = null;
+    press = null;
     handleDrag = false;
     if (api) {
         api.canvas.style.cursor = '';

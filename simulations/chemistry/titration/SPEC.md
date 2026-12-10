@@ -1,16 +1,26 @@
 # Acid–base titration (GCE O Level Chemistry): specification
 
-Status: v1 built. Decisions: the learner chooses the indicator; the learner types the
+Status: v1.1 built (hands-on steps and real mistakes). Decisions: the learner chooses the indicator; the learner types the
 readings; the French terms are to be checked by a teacher.
 
 Changes from the draft, made while building:
-- No funnel step: "Fill the burette" fills it straight to a random initial reading (0.00–1.50).
+- v1.1: every step is done by hand on the bench (drag the funnel, tip the FA 1 bottle over it,
+  dip the pipette and work the filler with a lens on the mark, tap the dropper, drag the flask
+  onto the tile, circle it to swirl, drag the eye level with the meniscus). Each has a panel
+  control too, for the keyboard. The "Next:" hint gives the procedure, never the technique.
+- v1.1: careless technique is allowed and changes the titre (model.js `TECHNIQUE`): burette
+  not rinsed with FA 1, pipette not rinsed with FA 2, flask rinsed with FA 2, pipette off the
+  mark, air left in the jet, funnel left in (it drips), eye not level (parallax in the lens).
+  Once the calculation is right, a technique review compares the answer with the label and
+  asks which mistakes explain the difference, then shows what happened in each titration.
+- The burette is filled by the learner (no random initial reading); before titrating, the
+  waste beaker stands under it to run off the air and bring the level to or below 0.00.
 - The results table has one ROW per titration (Rough, 1, 2, 3), not one column: it fits the
   narrow panel. The readings are the same as on a GCE answer paper.
 - The flask is drawn as a 100 cm³ conical flask, so 25 cm³ is deep enough to show its colour.
 - A coloured solution is water with a tint (`water.fill`'s `tint`), not a separate
   `materials/solution` component. The stand is `fittings/retort-stand`, the tile `fittings/white-tile`.
-- Each titration starts with a refilled burette and a clean flask, as careful learners do.
+- Each titration starts with a clean flask, washed with water and rinsed again by the learner.
 - An overshot ACCURATE titration must be repeated; an overshot rough one is fine (that is its job).
 
 ## 1. Learning goals

@@ -106,6 +106,7 @@ function buildResults(container) {
     ui.calcLines.forEach(function (line) { ui.calcBox.appendChild(line); });
     box.appendChild(ui.calcBox);
     container.appendChild(box);
+    buildReview(container);
 }
 
 // ---------- Checking ----------
@@ -231,4 +232,88 @@ function showResults(t) {
         };
         ['calc1', 'calc2', 'calc3', 'calc4'].forEach(function (key, i) { ui.calcLines[i].textContent = fill(t(key), v); });
     }
+    showReview(t, c);
+}
+
+// ---------- The technique review ----------
+// Once the calculation is right, the answer is compared with the label on FA 1. If they
+// differ, the learner says which mistakes made the titres too large or too small, and then
+// sees what really happened in each concordant titration.
+
+var MISTAKES = ['buretteRinse', 'pipetteRinse', 'flaskRinse', 'pipetteHigh', 'pipetteLow', 'jetAir', 'funnel'];
+
+function buildReview(container) {
+    ui.review = el('div', 'group');
+    ui.reviewTitle = el('h3', 'group-title');
+    ui.review.appendChild(ui.reviewTitle);
+    ui.reviewIntro = el('p', 'hint');
+    ui.review.appendChild(ui.reviewIntro);
+    ui.reviewBoxes = {};
+    MISTAKES.forEach(function (id) {
+        ui.reviewBoxes[id] = checkbox(ui.review, 'ctl-m-' + id, function (on) {
+            entries.review[id] = on;
+            entries.reviewCheck = null;
+            showResults(api.t);
+        });
+    });
+    ui.reviewButton = button(ui.review, function () { entries.reviewCheck = true; showResults(api.t); });
+    ui.reviewMsg = el('p', 'message');
+    ui.reviewMsg.setAttribute('role', 'status');
+    ui.reviewMsg.setAttribute('aria-live', 'polite');
+    ui.review.appendChild(ui.reviewMsg);
+    ui.reviewList = el('ul', 'review-list');
+    ui.review.appendChild(ui.reviewList);
+    container.appendChild(ui.review);
+}
+
+// The mistakes made in the concordant titrations: { id: { effect, runs: [names] } }
+function mistakesMade(c) {
+    var made = {};
+    c.indices.forEach(function (i) {
+        var tech = state.runs[i].tech;
+        if (!tech) return;
+        model.techniqueReport(tech).forEach(function (m) {
+            if (!made[m.id]) made[m.id] = { effect: m.effect, runs: [] };
+            made[m.id].runs.push(RUN_NAMES[i]);
+        });
+    });
+    return made;
+}
+
+function showReview(t, c) {
+    var open = !!(c && entries.concCheck && entries.concCheck.ok);
+    ui.review.hidden = !open;
+    if (!open) return;
+    ui.reviewTitle.textContent = t('reviewTitle');
+    var mine = model.calculation(settings.reaction, c.mean).acidConc;
+    var off = (mine - unknown.acidConc) / unknown.acidConc;
+    var made = mistakesMade(c);
+    var any = Object.keys(made).length > 0;
+    // 0.5%: about what one drop's uncertainty at each reading does to a 25 cm3 titre
+    var close = Math.abs(off) < 0.005;
+    var dir = off > 0 ? 'larger' : 'smaller';
+    var words = { p: fmt(Math.abs(off) * 100, 1), dir: t('dir_' + dir), tdir: t('tdir_' + dir) };
+    ui.reviewIntro.textContent = !close ? fill(t('reviewOff'), words)
+        : any ? fill(t('reviewCloseMistakes'), words) : t('reviewClose');
+    var quiz = !close || any;
+    MISTAKES.forEach(function (id) {
+        var box = ui.reviewBoxes[id];
+        box.label.hidden = !quiz;
+        box.text.textContent = t('m_' + id);
+        box.input.checked = !!entries.review[id];
+    });
+    ui.reviewButton.hidden = !quiz;
+    setLabel(ui.reviewButton, t('reviewCheck'));
+
+    ui.reviewList.textContent = '';
+    if (!entries.reviewCheck) { ui.reviewMsg.textContent = ''; return; }
+    var right = MISTAKES.every(function (id) { return !!entries.review[id] === !!made[id]; });
+    ui.reviewMsg.textContent = !any ? t('reviewNone') : right ? t('reviewRight') : t('reviewWrong');
+    MISTAKES.forEach(function (id) {
+        if (!made[id]) return;
+        var li = el('li');
+        li.appendChild(el('strong', '', t('m_' + id) + ' (' + t('effect_' + made[id].effect) + '). '));
+        li.appendChild(document.createTextNode(t('why_' + id) + ' ' + fill(t(made[id].runs.length > 1 ? 'reviewRunsMany' : 'reviewRuns'), { runs: made[id].runs.join(', ') })));
+        ui.reviewList.appendChild(li);
+    });
 }

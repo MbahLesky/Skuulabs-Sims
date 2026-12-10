@@ -238,5 +238,64 @@ check('a concentration whose titre would not fit the burette is moved into range
   assert.strictEqual(p.warnings.length, 1);
 });
 
+// ---------- Technique ----------
+
+const GOOD = { buretteRinse: 'fa1', pipetteRinse: 'fa2', flaskRinse: 'water', pipetteVolume: 25 };
+
+check('good technique: the end point is the true one', () => {
+  model.REACTION_IDS.forEach((id) => near(model.endPointFor(id, 0.1, GOOD), model.endPoint(id, 0.1)));
+});
+
+check('burette rinsed with water: weaker acid, LARGER titre', () => {
+  const v = model.endPointFor('hclNaoh', 0.1, Object.assign({}, GOOD, { buretteRinse: 'water' }));
+  near(v, 25 / 0.97);
+  assert.ok(model.endPointFor('hclNaoh', 0.1, Object.assign({}, GOOD, { buretteRinse: 'none' })) > 25);
+});
+
+check('pipette rinsed with water: less base, SMALLER titre', () => {
+  near(model.endPointFor('hclNaoh', 0.1, Object.assign({}, GOOD, { pipetteRinse: 'water' })), 25 * 0.97);
+});
+
+check('flask rinsed with FA 2: extra base, LARGER titre; with water: no change', () => {
+  near(model.endPointFor('hclNaoh', 0.1, Object.assign({}, GOOD, { flaskRinse: 'fa2' })), 25.5);
+  near(model.endPointFor('hclNaoh', 0.1, Object.assign({}, GOOD, { flaskRinse: 'none' })), 25);
+});
+
+check('pipette above the mark delivers more', () => {
+  near(model.pipetteVolume(1), 25);
+  near(model.endPointFor('hclNaoh', 0.1, Object.assign({}, GOOD, { pipetteVolume: model.pipetteVolume(1.01) })), 25.25);
+});
+
+check('the jet fills before anything comes out', () => {
+  const a = model.throughJet(0.2, 0.3);
+  near(a.out, 0); near(a.air, 0.1);
+  const b = model.throughJet(0.5, 0.1);
+  near(b.out, 0.4); near(b.air, 0);
+});
+
+check('a funnel left on drains away over time', () => {
+  near(model.funnelLeft(0.3, 0), 0.3);
+  assert.ok(model.funnelLeft(0.3, 20) < 0.12);
+  assert.ok(model.funnelLeft(0.3, 200) < 0.001);
+});
+
+check('parallax: eye level reads true; above reads large, below small; capped', () => {
+  assert.strictEqual(model.parallax(3), 0);
+  assert.ok(model.parallax(50) > 0);
+  assert.ok(model.parallax(-50) < 0);
+  near(model.parallax(1000), 0.4);
+});
+
+check('technique report: a careful run has nothing to report', () => {
+  assert.deepStrictEqual(model.techniqueReport({ buretteRinse: 'fa1', pipetteRinse: 'fa2', flaskRinse: 'water', pipetteFill: 1.002, jetAir: 0, funnel: false }), []);
+});
+
+check('technique report: each mistake with its direction', () => {
+  const r = model.techniqueReport({ buretteRinse: 'water', pipetteRinse: 'none', flaskRinse: 'fa2', pipetteFill: 1.02, jetAir: 0.3, funnel: true });
+  const map = Object.fromEntries(r.map((x) => [x.id, x.effect]));
+  assert.deepStrictEqual(map, { buretteRinse: 'larger', pipetteRinse: 'smaller', flaskRinse: 'larger', pipetteHigh: 'larger', jetAir: 'larger', funnel: 'smaller' });
+  assert.strictEqual(model.techniqueReport({ buretteRinse: 'fa1', pipetteRinse: 'fa2', flaskRinse: 'water', pipetteFill: 0.98, jetAir: 0, funnel: false })[0].id, 'pipetteLow');
+});
+
 console.log('\n' + passed + ' passed, ' + failed + ' failed');
 if (failed) process.exit(1);
