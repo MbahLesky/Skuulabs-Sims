@@ -10,6 +10,10 @@
  *   span    how many cm3 the lens shows above and below the level. Default 4.
  *   max     the top mark of the scale (e.g. 100): no marks above it. Default: none.
  *   guide   draw a dashed line at the bottom of the meniscus (where to read). Default true.
+ *   step    the gap between marks, in cm3. Default 1 (a cylinder); 0.1 for a burette.
+ *   every   a number every this many cm3. Default 5; 1 for a burette.
+ *   down    true if the numbers grow DOWNWARDS, as on a burette. Default false.
+ *   tint    the liquid's colour, as for water.fill. Default: plain water.
  *
  * What it does:
  *   - draws a lens frame, the scale with a mark for every 1 cm3 and a number every 5,
@@ -36,7 +40,8 @@ window.SKUU_LAB = window.SKUU_LAB || {};
     var span = props.span || 4;
     var inner = L.r - L.frame;
     var unit = inner / span;                          // pixels per cm3 inside the lens
-    function yFor(v) { return L.cy - (v - level) * unit; }
+    var down = !!props.down;
+    function yFor(v) { return down ? L.cy + (v - level) * unit : L.cy - (v - level) * unit; }
 
     // The glass walls: the left and right edges of the tube, as seen through the lens
     var wallL = L.cx - inner * 0.72;
@@ -73,7 +78,8 @@ window.SKUU_LAB = window.SKUU_LAB || {};
         clip: surfacePath,
         left: wallL, right: wallR,
         surfaceY: L.cy - rise, bottomY: L.cy + inner,
-        surfaceLine: false
+        surfaceLine: false,
+        tint: props.tint
       });
       // The curved surface, drawn as a clear line
       ctx.beginPath();
@@ -96,25 +102,30 @@ window.SKUU_LAB = window.SKUU_LAB || {};
       ctx.stroke();
     });
 
-    // The scale on the glass: a mark for every 1 cm3, longer every 5, a number every 5
+    // The scale on the glass: a mark every step, a longer one half-way, and a number every
+    // "every" cm3. Marks are counted in whole steps (k), so 0.1 + 0.2 rounding never shows.
+    var step = props.step || 1;
+    var every = props.every || 5;
+    var perNumber = Math.round(every / step);          // marks between two numbers
     var fontPx = Math.max(10, Math.round(inner * 0.16));
     ctx.font = '600 ' + fontPx + 'px ' + ui.fontStack;
     ctx.textBaseline = 'middle';
     ctx.textAlign = 'left';
     ctx.fillStyle = t.glassOutline;
     ctx.lineWidth = Math.max(1, inner * 0.015);
-    var from = Math.floor(level - span - 1);
-    var to = Math.ceil(level + span + 1);
+    var to = level + span + step;
     if (props.max !== undefined) to = Math.min(to, props.max);   // the real scale stops here
-    for (var v = Math.max(0, from); v <= to; v++) {
-      var y = yFor(v);
-      var major = v % 5 === 0;
-      var len = major ? inner * 0.36 : inner * 0.18;
+    var kTo = Math.floor(to / step + 1e-6);
+    for (var k = Math.max(0, Math.ceil((level - span - step) / step)); k <= kTo; k++) {
+      var y = yFor(k * step);
+      var major = k % perNumber === 0;
+      var half = !major && perNumber % 2 === 0 && k % (perNumber / 2) === 0;
+      var len = major ? inner * 0.36 : half ? inner * 0.27 : inner * 0.18;
       ctx.beginPath();
       ctx.moveTo(wallL + wallW, y);
       ctx.lineTo(wallL + wallW + len, y);
       ctx.stroke();
-      if (major) ctx.fillText(String(v), wallL + wallW + len + inner * 0.05, y);
+      if (major) ctx.fillText(String(Math.round(k * step * 100) / 100), wallL + wallW + len + inner * 0.05, y);
     }
 
     // Where to read: a dashed line along the bottom of the curve
@@ -156,7 +167,8 @@ window.SKUU_LAB = window.SKUU_LAB || {};
       { label: 'At 50 cm³',   props: { level: 50 } },
       { label: 'At 67 cm³',   props: { level: 67 } },
       { label: 'At 42.5 cm³', props: { level: 42.5 } },
-      { label: 'No guide',    props: { level: 73, guide: false } }
+      { label: 'No guide',    props: { level: 73, guide: false } },
+      { label: 'Burette at 23.45 cm³', props: { level: 23.45, span: 0.6, step: 0.1, every: 1, down: true, tint: 'rgba(240, 190, 30, 0.35)' } }
     ]
   };
 })();

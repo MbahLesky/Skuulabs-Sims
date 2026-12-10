@@ -33,6 +33,16 @@ module.exports = {
     tapMetal:     '#DCE2E8',
     tapMetalSide: '#9AA6B3',
     tapHandle:    '#1E5FA8',
+    // Indicators: the colour each one gives, and its colour half-way through the change
+    indicatorPink:   'rgba(226, 64, 150, 0.55)',    // phenolphthalein in alkali
+    indicatorYellow: 'rgba(240, 190, 30, 0.55)',    // methyl orange in alkali
+    indicatorOrange: 'rgba(238, 128, 32, 0.6)',     // methyl orange at the end point
+    indicatorRed:    'rgba(214, 52, 52, 0.55)',     // methyl orange in acid
+    whiteTile:      '#FBFBF8',
+    whiteTileEdge:  '#D9DCD6',
+    rubber:         '#B23A3A',                      // pipette filler
+    rubberSide:     '#7E2626',
+    labelPaper:     '#FFF8E6',
   },
 
   interface: {
@@ -42,6 +52,8 @@ module.exports = {
     background: '#F4F6F8',
     border:     '#D5DCE3',
     accent:     '#0F766E',
+    good:       '#15803D',                      // a right answer
+    bad:        '#B91C1C',                      // a wrong answer
     onAccent:   '#FFFFFF',
     focus:      '#1D4ED8',
     radius:     '8px',

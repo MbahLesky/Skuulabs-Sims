@@ -10,6 +10,8 @@
  *   surfaceY  where the water surface is (y)
  *   bottomY   where the liquid area ends at the bottom (y)
  *  *   alpha         optional: how see-through (default 0.9). Use a low value for a light tint.
+ *   tint          optional: a colour laid over the water (rgba, with its own see-through),
+ *                 for coloured solutions such as an indicator. Default: none (plain water).
  *   surfaceLine   optional: set to false to skip the light line on the surface
  *
  * draw(ctx, box, props): only for the showcase. It draws a plain tank and fills it
@@ -43,6 +45,17 @@ window.SKUU_LAB = window.SKUU_LAB || {};
     ctx.globalAlpha = region.alpha === undefined ? WATER_ALPHA : region.alpha;
     ctx.fillStyle = gradient;
     ctx.fillRect(region.left, region.surfaceY, region.right - region.left, region.bottomY - region.surfaceY);
+
+    // A coloured solution: the water's blue is washed out first, or a yellow dye would look
+    // green and an orange one brown. Then the colour goes on top.
+    if (region.tint) {
+      ctx.globalAlpha = 0.75;
+      ctx.fillStyle = '#FFFFFF';
+      ctx.fillRect(region.left, region.surfaceY, region.right - region.left, region.bottomY - region.surfaceY);
+      ctx.globalAlpha = 1;
+      ctx.fillStyle = region.tint;
+      ctx.fillRect(region.left, region.surfaceY, region.right - region.left, region.bottomY - region.surfaceY);
+    }
 
     // A thin light line along the surface, so the top edge reads clearly (unless switched off).
     // It is drawn half a line-width below the surface so it stays fully inside the water.
@@ -119,20 +132,27 @@ window.SKUU_LAB = window.SKUU_LAB || {};
     for (var i = 0; i < 6; i++) bubble(0.1 + i * 0.12 + Math.random() * 0.05, 180 + Math.random() * 160, 0.12);
   }
 
+  // One drop landing in liquid: a tiny splash and a short rising "plink"
+  function drip() {
+    engine().burst({ from: 2500, to: 900, time: 0.04, loudness: 0.08 });
+    engine().tone({ freq: 900 + Math.random() * 300, to: 1700, time: 0.06, loudness: 0.1, delay: 0.01 });
+  }
+
   window.SKUU_LAB.water = {
     title: 'Water',
     category: 'materials',
-    description: 'The shared liquid. Containers call fill() with their inner shape and the surface level. Its sounds: sounds.flow(), sounds.splash(), sounds.drain().',
+    description: 'The shared liquid. Containers call fill() with their inner shape and the surface level. Its sounds: sounds.flow(), sounds.splash(), sounds.drain(), sounds.drip().',
     fill: fill,
     draw: draw,
-    sounds: { flow: flow, splash: splash, drain: drain },
+    sounds: { flow: flow, splash: splash, drain: drain, drip: drip },
     // Buttons in the showcase, to hear each sound on its own
     soundDemos: [
       { label: 'Flowing', play: function () { flow('demo', 0.7, 0.3); setTimeout(function () { flow('demo', 0); }, 1500); } },
       { label: 'Flowing, glass nearly full', play: function () { flow('demo', 0.7, 0.95); setTimeout(function () { flow('demo', 0); }, 1500); } },
       { label: 'Small splash', play: function () { splash(0.1); } },
       { label: 'Big splash', play: function () { splash(1); } },
-      { label: 'Draining', play: drain }
+      { label: 'Draining', play: drain },
+      { label: 'A drop', play: drip }
     ],
     specimens: [
       { label: 'Empty',     props: { fill: 0 } },
