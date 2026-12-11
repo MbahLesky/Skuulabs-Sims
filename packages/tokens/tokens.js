@@ -43,6 +43,24 @@ module.exports = {
     rubber:         '#B23A3A',                      // pipette filler
     rubberSide:     '#7E2626',
     labelPaper:     '#FFF8E6',
+    // Food tests: the colour each test gives (packages/lab-components/materials/food-reagents.js)
+    foodSample:      'rgba(236, 222, 190, 0.35)',   // a food solution: faintly cloudy
+    iodineBrown:     'rgba(176, 108, 34, 0.6)',     // iodine solution: yellow-brown
+    iodineBlueBlack: 'rgba(22, 26, 64, 0.88)',      // iodine with starch: blue-black
+    benedictBlue:    'rgba(38, 110, 214, 0.55)',    // Benedict's solution as it is
+    benedictGreen:   'rgba(70, 150, 70, 0.62)',     // a little reducing sugar
+    benedictYellow:  'rgba(226, 192, 40, 0.7)',
+    benedictOrange:  'rgba(224, 118, 30, 0.75)',
+    benedictBrick:   'rgba(166, 50, 28, 0.85)',     // a lot: a brick-red precipitate
+    biuretBlue:      'rgba(70, 130, 222, 0.45)',    // biuret solution as it is
+    biuretViolet:    'rgba(128, 58, 172, 0.62)',    // with protein: violet (purple)
+    emulsionWhite:   'rgba(250, 250, 244, 0.92)',   // fat with ethanol and water: milky white
+    rackWood:        '#C9A36B',                     // test-tube rack
+    rackWoodSide:    '#9C7A48',
+    hotPlate:        '#5B6573',                     // water bath heater
+    hotPlateSide:    '#3F4752',
+    hotPlateLamp:    '#E4572E',                     // the heater is on
+    steam:           'rgba(150, 165, 180, 0.6)',     // steam over the hot water bath
   },
 
   interface: {
