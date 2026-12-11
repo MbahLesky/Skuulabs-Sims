@@ -56,7 +56,8 @@ h1 {
     font-size: 0.9rem;
 }
 
-/* BUTTONS: 44px is the minimum comfortable touch target */
+/* BUTTONS: compact (36px) with a mouse; 44px, the comfortable touch target, on touch
+   screens (see the pointer: coarse rule at the end of the file) */
 .lang,
 .tools {
     display: flex;
@@ -82,10 +83,11 @@ h1 {
 
 .lang button,
 .btn {
-    min-height: 44px;
-    min-width: 44px;
-    padding: 0 14px;
+    min-height: 36px;
+    min-width: 36px;
+    padding: 0 12px;
     font: inherit;
+    font-size: 0.9rem;
     font-weight: 600;
     color: var(--i-text);
     background: var(--i-surface);
@@ -131,11 +133,11 @@ h1 {
     grid-area: panel;
     display: flex;
     flex-direction: column;
-    gap: 12px;
+    gap: 10px;
     min-width: 0;
     min-height: 0;
     overflow: auto;
-    padding: 16px;
+    padding: 12px 14px;
     background: var(--i-surface);
     border-right: 1px solid var(--i-border);
 }
@@ -150,7 +152,7 @@ h1 {
     flex: 1;
     display: flex;
     flex-direction: column;
-    gap: 14px;
+    gap: 12px;
 }
 
 /* The canvas wrapper fills all the space it is given */
@@ -162,6 +164,7 @@ h1 {
 }
 
 .canvas-wrap {
+    position: relative;   /* the step card is placed over it */
     width: 100%;
     height: 100%;
     background: var(--i-surface);
@@ -317,7 +320,7 @@ canvas {
 
 input[type="range"].slider {
     width: 100%;
-    min-height: 44px;
+    min-height: 28px;
     margin: 0;
     accent-color: var(--i-accent);
     cursor: pointer;
@@ -331,16 +334,16 @@ input[type="range"].slider:disabled {
 .check {
     display: flex;
     align-items: center;
-    gap: 10px;
-    min-height: 44px;
-    font-size: 0.95rem;
+    gap: 8px;
+    min-height: 32px;
+    font-size: 0.9rem;
     font-weight: 600;
     cursor: pointer;
 }
 
 .check input {
-    width: 22px;
-    height: 22px;
+    width: 18px;
+    height: 18px;
     margin: 0;
     accent-color: var(--i-accent);
 }
@@ -418,7 +421,7 @@ input[type="range"].slider:disabled {
 .field {
     width: 100%;
     min-width: 4.2em;
-    min-height: 36px;
+    min-height: 30px;
     padding: 2px 4px;
     font: inherit;
     font-family: var(--i-fontMono);
@@ -446,4 +449,111 @@ input[type="range"].slider:disabled {
     gap: 8px;
     margin: 6px 0;
     font-size: 0.85rem;
+}
+
+/* ---------- The step card ----------
+   Shows only the current step of the procedure, over a free corner of the bench, with just
+   the controls that step needs. A sim adds "right" to put it in the top right corner.
+   It pops in when the step changes. */
+.step-card {
+    position: absolute;
+    top: 10px;
+    left: 10px;
+    width: max-content;
+    max-width: min(300px, 46%);
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    padding: 8px 10px 10px;
+    font-size: 0.85rem;
+    background: var(--i-surface);
+    border: 1px solid var(--i-border);
+    border-left: 4px solid var(--i-accent);
+    border-radius: var(--i-radius);
+    box-shadow: 0 4px 14px rgba(15, 23, 42, 0.12);
+}
+.step-card.right {
+    left: auto;
+    right: 10px;
+}
+.step-card .step-kicker {
+    margin: 0;
+    font-size: 0.72rem;
+    font-weight: 600;
+    letter-spacing: 0.02em;
+    text-transform: uppercase;
+    color: var(--i-textMuted);
+}
+.step-card .step-title {
+    margin: 0;
+    font-size: 0.95rem;
+    font-weight: 700;
+}
+.step-card .step-how {
+    margin: 0;
+    color: var(--i-textMuted);
+    line-height: 1.4;
+}
+.step-card .btn {
+    min-height: 32px;
+    font-size: 0.85rem;
+}
+.step-card.pop {
+    animation: step-pop var(--m-fast) ease-out;
+}
+@keyframes step-pop {
+    from { opacity: 0; transform: translateY(-4px) scale(0.98); }
+    to { opacity: 1; transform: none; }
+}
+
+/* A closed group the learner opens when needed (e.g. the bench actions as keyboard controls) */
+details.group > summary {
+    cursor: pointer;
+    list-style-position: inside;
+}
+details.group:not([open]) > :not(summary) {
+    display: none;
+}
+
+/* NARROW SCREENS: there is no free corner on a phone-sized bench, so the card sits in a
+   strip under the canvas (near the thumbs) instead of over it; the canvas takes the space left */
+@media (max-width: 860px) {
+    .canvas-wrap {
+        display: flex;
+        flex-direction: column;
+    }
+    .canvas-wrap canvas {
+        flex: 1 1 auto;
+        min-height: 0;
+        height: auto;
+    }
+    .step-card {
+        position: static;
+        width: auto;
+        max-width: none;
+        border: 0;
+        border-bottom: 1px solid var(--i-border);
+        border-left: 4px solid var(--i-accent);
+        border-radius: 0;
+        box-shadow: none;
+    }
+}
+
+/* TOUCH SCREENS: fingers need bigger targets than a mouse pointer */
+@media (pointer: coarse) {
+    .lang button,
+    .btn,
+    .step-card .btn {
+        min-height: 44px;
+        min-width: 44px;
+    }
+    input[type="range"].slider {
+        min-height: 44px;
+    }
+    .check {
+        min-height: 44px;
+    }
+    .field {
+        min-height: 40px;
+    }
 }

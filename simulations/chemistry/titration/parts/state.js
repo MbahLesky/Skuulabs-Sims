@@ -17,6 +17,7 @@ var POUR_RATE = 6;               // cm3 per second poured from the FA 1 bottle
 var KEY_POUR = 10;               // cm3 poured by one press of the Pour button
 var EMPTY_READING = 52.5;        // the "reading" of an empty burette: below 50 down to the tap
 var TOP_READING = -2.6;          // above this the burette overflows at the top
+var FILLED_READING = 5;          // at or above this level (reading at most 5) the burette counts as filled
 // The conical flask as drawn: a 100 cm3 flask, so the 25 cm3 in it is deep enough to show its
 // colour clearly (in a 250 cm3 flask it would be a thin layer on the bottom)
 var FLASK_SIZE = 100;
@@ -47,7 +48,7 @@ function freshRun() {
     // initial/final are the TRUE burette readings; the learner reads them and types them.
     // endPoint is this flask's own end point, after the learner's preparation.
     // tech records how the titration was done, for the technique review.
-    return { initial: null, final: null, overshot: false, done: false, endPoint: null, tech: null };
+    return { initial: null, final: null, overshot: false, kept: false, done: false, endPoint: null, tech: null };
 }
 
 function freshState() {
@@ -55,6 +56,7 @@ function freshState() {
         phase: 'prep',           // prep (getting ready), titrate (flask under the burette), done
         rinse: { burette: null, pipette: null, flask: null },
         burette: null,           // the reading at the liquid surface, cm3 (null = empty)
+        filled: false,           // the burette has been filled near the top for this titration
         jetAir: 0,               // cm3 of air in the jet below the tap
         open: 0,                 // the burette tap, 0 (closed) to 1 (fully open)
         funnelOn: false,         // the funnel is in the top of the burette

@@ -40,6 +40,7 @@ function setFunnel(on) {
     state.funnelOn = on;
     // Taken out with liquid still in it: that liquid leaves with the funnel
     if (!on) state.funnelLiquid = 0;
+    if (!on && buretteHasLiquid()) state.filled = true;   // the funnel comes out when filling is done
     say(null);
     api.redraw();
 }
@@ -74,6 +75,7 @@ function stopPour() {
 // Pour dt seconds' worth (or a set volume) of FA 1 through the funnel
 function pourStep(volume) {
     state.burette -= volume;
+    if (state.burette <= FILLED_READING) state.filled = true;   // filled near the top: the fill step is done
     if (state.burette < TOP_READING) {
         state.burette = TOP_READING;
         stopPour();
@@ -241,10 +243,21 @@ function stopTitration() {
 }
 
 // Empty the flask and get ready for the next titration (or repeat a spoiled one)
+// After an overshoot the learner chooses: repeat the titration, or keep the result and go on.
+// A kept overshot titre stays in the table but never counts towards the mean.
+function keepRun() {
+    var run = currentRun();
+    if (state.phase !== 'done' || !run.overshot) return;
+    run.kept = true;
+    say('kept');
+    refresh();
+    api.redraw();
+}
+
 function nextTitration() {
     if (state.phase !== 'done') return;
     var run = currentRun();
-    if (run.overshot) {
+    if (run.overshot && !run.kept) {
         state.runs[state.run] = freshRun();
         entries.rows[state.run] = { final: '', initial: '', used: '' };
         entries.checks[state.run] = { final: null, initial: null, used: null };
@@ -262,6 +275,7 @@ function nextTitration() {
     state.flaskAt = 'bench';
     state.rinse.flask = null;     // a used flask is washed and rinsed again
     state.phase = 'prep';
+    state.filled = false;
     say('nextReady');
     api.redraw();
 }

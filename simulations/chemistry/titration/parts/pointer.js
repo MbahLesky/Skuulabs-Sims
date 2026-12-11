@@ -35,6 +35,16 @@ function bottleMouth(L) {
     return { x: c.x + b.h / 2 * Math.sin(POUR_TILT), y: c.y - b.h / 2 * Math.cos(POUR_TILT) };
 }
 
+// Near the funnel, the bottle snaps into the pouring position: its tipped mouth just above the
+// funnel. The pointer only needs to come close, not find one exact spot.
+function snapBottle(L) {
+    var m = bottleMouth(L), f = L.funnelOn, fx = f.x + f.w / 2;
+    var near = Math.abs(m.x - fx) < f.w * 2.5 && m.y > f.y - f.h * 5 && m.y < f.y + f.h;
+    if (!near) return;
+    carry.x += fx - m.x;
+    carry.y += (f.y - f.h * 0.2) - m.y;
+}
+
 // Is the carried bottle's mouth over the funnel (or where the funnel should be)?
 function overFunnel(L) {
     var m = bottleMouth(L), f = L.funnelOn;
@@ -149,6 +159,7 @@ function bindPointer(canvas) {
             carry.x = p.x;
             carry.y = p.y;
             if (carry.item === 'fa1') {
+                snapBottle(L);
                 var over = overFunnel(L);
                 if (over && !pouring) startPour();
                 else if (!over && pouring) stopPour();

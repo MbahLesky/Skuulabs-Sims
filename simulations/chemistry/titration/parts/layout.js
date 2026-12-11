@@ -35,6 +35,9 @@ function sceneLayout(w, h) {
     var top = Math.max(60, h * 0.16);          // room above for the funnel, and the bottle tipped over it
     var tipY = tileFlask.top + fh * 0.06;
     L.buretteBox = { x: L.cx - bw / 2, y: top, w: bw, h: tipY - top };
+    // The burette's tube is not in the middle of its box (the tap handle sticks out to the right),
+    // so move the box until the jet is right above the middle of the tile and the flask
+    L.buretteBox.x += L.cx - lab.burette.layout(L.buretteBox).cx;
     L.buretteLay = lab.burette.layout(L.buretteBox);
     var bl = L.buretteLay;
 
