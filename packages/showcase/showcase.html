@@ -23,25 +23,33 @@
         </label>
     </header>
 
-    <main>
-        <section>
-            <h2>Tokens</h2>
-            <div id="token-colours" class="grid"></div>
-            <h3>Other values</h3>
-            <dl id="token-other"></dl>
-        </section>
+    <div class="layout">
+        <!-- The contents: a sidebar on wide screens, a bar that stays at the top on phones -->
+        <nav class="toc" aria-label="Sections">
+            <label class="find">
+                <span class="visually-hidden">Find a component or token</span>
+                <input type="search" id="find" placeholder="Find a component" autocomplete="off">
+            </label>
+            <p id="find-status" class="find-status" aria-live="polite"></p>
+            <!-- JavaScript adds one link per section, with how many items are showing -->
+            <ul id="toc-links" class="toc-links"></ul>
+            <div class="toc-actions">
+                <button type="button" id="open-all">Open all</button>
+                <button type="button" id="close-all">Close all</button>
+            </div>
+        </nav>
 
-        <!-- JavaScript fills these two from the registry, window.SKUU_LAB -->
-        <section>
-            <h2>Materials</h2>
-            <div id="materials"></div>
-        </section>
-
-        <section>
-            <h2>Components</h2>
-            <div id="components"></div>
-        </section>
-    </main>
+        <main id="library">
+            <!-- JavaScript adds Materials and one section per component category here, from window.SKUU_LAB -->
+            <section id="sec-tokens" class="lib-section" data-title="Tokens">
+                <h2>Tokens</h2>
+                <div id="token-colours" class="swatches"></div>
+                <h3>Other values</h3>
+                <div id="token-other" class="values"></div>
+            </section>
+            <p id="no-match" class="empty" hidden>Nothing matches. Try a shorter word.</p>
+        </main>
+    </div>
 
     <script>{{TOKENS_JS}}</script>
     <script>{{COMPONENTS_JS}}</script>
