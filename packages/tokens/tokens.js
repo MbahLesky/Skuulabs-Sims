@@ -61,6 +61,17 @@ module.exports = {
     hotPlateSide:    '#3F4752',
     hotPlateLamp:    '#E4572E',                     // the heater is on
     steam:           'rgba(150, 165, 180, 0.6)',     // steam over the hot water bath
+    // Simple pendulum
+    thread:          '#4A4036',                     // the pendulum's cotton thread
+    bobBrass:        '#D4A93C',                     // the brass bob
+    bobBrassSide:    '#9C7622',
+    cork:            '#C68B59',                     // the split cork that grips the thread
+    corkSide:        '#8F5E35',
+    ruleWood:        '#F1E3B8',                     // the metre rule
+    ruleInk:         '#2B2B2B',                     // its marks and numbers
+    stopwatchBody:   '#2F3A47',                     // the stopwatch case
+    stopwatchBodySide: '#1C242E',
+    stopwatchButton: '#C9D1DA',                     // its start/stop button
   },
 
   interface: {
