@@ -36,6 +36,7 @@
       language: 'Language',
       soundTip: 'Sound effects on or off',
       canvasLabel: 'Simulation canvas',
+      stepLabel: 'Current step',
       footer: 'Skuulabs'
     },
     fr: {
@@ -45,6 +46,7 @@
       language: 'Langue',
       soundTip: 'Activer ou couper les effets sonores',
       canvasLabel: 'Zone de simulation',
+      stepLabel: 'Étape en cours',
       footer: 'Skuulabs'
     }
   };
@@ -145,9 +147,10 @@
   });
 
   // Give the sim what it needs to start: the canvas, a redraw function,
-  // the empty controls area to fill with its own controls, the word lookup,
-  // and the parameters from outside
-  if (S && S.init) S.init({ canvas: canvas, redraw: draw, controls: $('#controls'), t: t, params: params });
+  // the empty controls area to fill with its own controls, the step card (for sims that
+  // guide the learner step by step; it stays hidden unless the sim fills it), the word
+  // lookup, and the parameters from outside
+  if (S && S.init) S.init({ canvas: canvas, redraw: draw, controls: $('#controls'), step: $('#step'), t: t, params: params });
 
   // Redraw whenever the canvas changes size (window resize, phone rotation).
   // Older browsers without ResizeObserver fall back to the window resize event.

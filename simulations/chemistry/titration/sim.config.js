@@ -14,7 +14,7 @@ window.SKUU_CONFIG = {
         en: 'Find the concentration of an acid by titration, as in a GCE O Level practical.',
         fr: 'Déterminez la concentration d’un acide par un dosage, comme à l’épreuve pratique du GCE O Level.'
     },
-    version: '1.1.0',
+    version: '1.2.0',
     // The sim's code, by job, in parts/. The build joins them, in this order, with sim.js last.
     parts: ['state.js', 'words.js', 'layout.js', 'actions.js', 'flow.js', 'drawing.js',
         'pointer.js', 'panel.js', 'results.js'],

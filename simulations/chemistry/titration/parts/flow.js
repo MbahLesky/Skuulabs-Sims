@@ -30,6 +30,7 @@ function flowStep(dt, now) {
         var drained = state.funnelLiquid - left;
         state.funnelLiquid = left < 0.002 ? 0 : left;
         if (state.burette !== null) state.burette = Math.max(TOP_READING, state.burette - drained);
+        if (state.burette !== null && state.burette <= FILLED_READING) state.filled = true;   // near the top: the fill step is done
         if (state.phase === 'titrate' && drained > 0) state.funnelDripped = true;
     }
 
@@ -101,6 +102,7 @@ function setOpen(value) {
         if (state.message !== 'fillFirst') say('fillFirst');
         return;
     }
+    if (v > 0) state.filled = true;   // opening the tap means the learner has finished filling
     state.open = v;
     if (v === 0) dripCarry = 0;
     refresh();
