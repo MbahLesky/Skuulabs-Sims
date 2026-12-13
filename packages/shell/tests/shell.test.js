@@ -13,7 +13,8 @@ const SIMS = {
   'food-tests': { first: 'table.results', task: /Test each one for starch/ },
   pendulum: { first: 'table.results', task: /Find g/ },
   'rates-of-reaction': { first: 'table.results', task: /Find how the temperature changes the rate/ },
-  osmosis: { first: 'table.results', task: /same water potential as potato cells/ }
+  osmosis: { first: 'table.results', task: /same water potential as potato cells/ },
+  'assemble-computer': { first: 'table.results', task: /Build a working computer/ }
 };
 const page = (sim) => 'file://' + path.resolve(__dirname, '../../../dist/' + sim + '.html');
 let passed = 0, failed = 0;

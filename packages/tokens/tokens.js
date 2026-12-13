@@ -86,6 +86,33 @@ module.exports = {
     paperTowel:      '#F8F8F3',                     // a paper towel for blotting
     paperTowelEdge:  '#DCDDD3',                     // its folded edge and embossed dots
     paperTowelDamp:  'rgba(140, 160, 176, 0.32)',   // a damp patch on it
+    // Computer assembly (packages/lab-components/computing)
+    caseMetal:       '#3A4250',                     // the computer case's frame
+    caseMetalSide:   '#262C36',
+    caseInside:      '#59626F',                     // the case's inside back panel
+    pcb:             '#2E6B48',                     // a circuit board (motherboard, RAM, SSD)
+    pcbDark:         '#1F4D33',                     // its shaded edge and tracks
+    chip:            '#1B1F24',                     // black chips and slots
+    chipText:        '#8A93A0',                     // the faint print on a chip
+    gold:            '#D9AE3E',                     // gold contacts and the CPU's triangle mark
+    socketPlastic:   '#E7DCC2',                     // the CPU socket and the power connector
+    heatsink:        '#C3CBD4',                     // aluminium fins of the CPU cooler
+    heatsinkSide:    '#8E99A6',
+    fanBlade:        '#2B3038',                     // fan blades
+    psuBody:         '#30353D',                     // the power supply's box
+    cableBlack:      '#15181C',                     // cables and plugs
+    thermalPaste:    '#B9BEC4',                     // thermal paste (grey)
+    strapBand:       '#2C62B8',                     // the antistatic wrist strap
+    ledGreen:        '#3BE07A',                     // a power light that is on
+    ledOff:          '#4B5360',                     // a power light that is off
+    screenBezel:     '#20252C',                     // the monitor's frame
+    screenOff:       '#0E1115',                     // a monitor with no picture
+    screenBios:      '#12306B',                     // the start-up (BIOS) screen
+    screenDesktop:   '#2B7A9E',                     // the operating system's desktop
+    screenText:      '#E8EEF5',                     // text on the screen
+    screenWarn:      '#FFB23E',                     // a warning on the screen
+    antistaticMat:   '#7C8794',                     // the antistatic mat the parts lie on
+    antistaticMatEdge: '#5E6874',
   },
 
   interface: {
