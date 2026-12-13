@@ -148,8 +148,6 @@ function showStepCard(t) {
     ui.cardKicker.textContent = ns.row ? fill(t('kickerRow'), values) : t(state.phase === 'readings' ? 'kicker' : 'kickerGraph');
     var titleKey = 'next_' + step, howKey = 'how_' + step;
     if (step === 'next' && ns.plot) { titleKey = 'next_nextPlot'; howKey = 'how_nextPlot'; }
-    // The stopwatch still shows the last time: it is reset before it can start again
-    if ((step === 'time' || step === 'swing') && state.watch.time > 0) howKey = 'how_' + step + 'Reset';
     ui.cardTitle.textContent = fill(t(titleKey), values);
     ui.cardHow.textContent = howKey in STRINGS.en ? fill(t(howKey), values) : '';
     ui.cardHow.hidden = !ui.cardHow.textContent;
@@ -215,7 +213,7 @@ function refresh() {
     setLabel(ui.stopBtn, t('stopBob'), t('stopBobTip'));
     ui.stopBtn.disabled = !swinging();
     var w = state.watch;
-    setLabel(ui.watchBtn, t(w.running ? 'watchStop' : w.time > 0 ? 'watchReset' : 'watchStart'), t('watchTip'));
+    setLabel(ui.watchBtn, t(w.running ? 'watchStop' : 'watchStart'), t('watchTip'));
     ui.lineTitle.textContent = t('lineTitle');
     ui.lineTitle.hidden = state.phase === 'readings';
     ui.lineBtns.forEach(function (b) {

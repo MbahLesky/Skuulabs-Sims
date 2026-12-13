@@ -29,9 +29,10 @@ All by hand on the bench (each also has a button in the closed “Keyboard contr
 - Drag the bob up or down to pull the thread through the cork (15 to 80 cm). A magnifier
   beside the bob shows the rule's millimetres and the bob's edges: it helps to read, it does
   not read for them.
-- Drag the bob sideways and let go: it swings (at its real period, damped slowly). Press it
-  to catch it.
-- Press the stopwatch: start, stop, reset. A stop writes the time into the table.
+- Drag the bob, or the thread anywhere along its lower part, sideways and let go: it swings
+  (at its real period, damped slowly), and a faint plumb line shows the vertical while it is
+  held aside. Only a clearly vertical drag on the bob changes the length. Press it to catch it.
+- Press the stopwatch: start (always from zero), stop. A stop writes the time into the table.
 - Type l (from the rule) and n (as counted) into the table. An optional second timing per
   length is averaged.
 - After five lengths, drag the two ends of the line on the graph, then “Find g from my line”.

@@ -74,7 +74,6 @@ async function pressWatch(page) { const w = await where(page); await page.mouse.
 // Time n oscillations with the stopwatch (the lab clock is run on, not waited for)
 async function timeSwings(page, n) {
   const T = await period(page);
-  if ((await st(page)).watch.time > 0) await pressWatch(page);   // reset it first
   await pressWatch(page);
   await run(page, n * T);
   await pressWatch(page);
@@ -281,15 +280,16 @@ function boxesOverlap(a, b) {
   await test('path: an optional second timing is averaged; "Repeat this length" opens a fresh row', null, async (page) => {
     await doLength(page, 1, 30);
     assert.strictEqual(await cardTitle(page), 'Length 1 is done');
-    // Time it again: reset the watch, then time 20 more
+    // Time it again: one press starts the stopwatch from zero
     await pressWatch(page);
-    assert.strictEqual((await st(page)).watch.time, 0, 'the stopwatch is reset');
-    await timeSwings(page, 20);
+    let w0 = await st(page);
+    assert.ok(w0.watch.running && w0.watch.time === 0, 'one press starts a new timing from zero');
+    await run(page, 20 * (await period(page)));
+    await pressWatch(page);
     let s = await st(page);
     assert.strictEqual(s.rows[0].times.length, 2);
     assert.match(await page.locator('table.results tbody tr').nth(0).locator('td').nth(2).textContent(), / \/ /);
     // A third timing of the same length is not taken
-    await pressWatch(page);
     await timeSwings(page, 20);
     assert.strictEqual((await st(page)).rows[0].times.length, 2);
     assert.match(await page.locator('.panel .message').first().textContent(), /Two timings/);
@@ -318,8 +318,6 @@ function boxesOverlap(a, b) {
     assert.strictEqual(s.rows.length, 2, 'a new length gets a new row');
     await typeL(page, 2, s.length.toFixed(1));
     // The bob is not swinging: the timing measures nothing
-    assert.match(await card(page).locator('.step-how').textContent(), /press it to reset it/);
-    await pressWatch(page);
     await pressWatch(page);
     await run(page, 10);
     await pressWatch(page);
@@ -327,6 +325,39 @@ function boxesOverlap(a, b) {
     await typeN(page, 2, '7');
     s = await st(page);
     assert.strictEqual(s.rows[1].periods[0], 0);
+  });
+
+  await test('letting go is easy: the thread can be caught, and a slanting drag on the bob swings it (never changes the length)', null, async (page) => {
+    await setLength(page, 60);
+    let w = await where(page);
+    // Catch the thread half-way down, a little to its side, and pull it aside
+    const tx = w.pivot.x + 10, ty = w.pivot.y + 0.6 * 60 * w.pxPerCm;
+    await drag(page, { x: tx, y: ty }, { x: tx + 40, y: ty });
+    let s = await st(page);
+    assert.ok(s.swing && s.swing.theta0 > 0.05, 'swinging after a drag on the thread');
+    assert.strictEqual(s.length, (await st(page)).length);
+    // Catch it, then a drag down and to the side (not clearly vertical) pulls it aside too
+    await page.evaluate(() => document.querySelector('.keys').open = true);
+    await page.getByRole('button', { name: 'Stop the bob' }).click();
+    const before = (await st(page)).length;
+    w = await where(page);
+    await drag(page, { x: w.bob.x, y: w.bob.y }, { x: w.bob.x - 40, y: w.bob.y + 30 });
+    s = await st(page);
+    assert.strictEqual(s.length, before, 'the length did not change');
+    assert.ok(s.swing && s.swing.theta0 < -0.03, 'swinging the other way');
+    // A press near (not on) the small bob still catches it
+    await run(page, 0.05);
+    w = await where(page);
+    await page.mouse.click(w.bob.x + 22, w.bob.y);
+    assert.strictEqual((await st(page)).swing, null, 'caught by a press 22 px away');
+  });
+
+  await test('on a phone-sized screen, the bob is let go and the stopwatch started with one press', { width: 390, height: 844 }, async (page) => {
+    await setLength(page, 40);
+    await letGo(page, 8 * DEG);
+    assert.ok((await st(page)).swing, 'swinging');
+    await pressWatch(page);
+    assert.ok((await st(page)).watch.running, 'the stopwatch started with one press');
   });
 
   await test('the swinging bob is caught by a press, and the length cannot change while it swings', null, async (page) => {
@@ -353,7 +384,6 @@ function boxesOverlap(a, b) {
       await typeL(page, i + 1, s.length.toFixed(1));
       await keys.getByRole('button', { name: '10°' }).click();
       const T = await period(page);
-      if (i > 0) await keys.getByRole('button', { name: 'Reset the stopwatch' }).click();
       await keys.getByRole('button', { name: 'Start the stopwatch' }).click();
       await run(page, 20 * T);
       await keys.getByRole('button', { name: 'Stop the stopwatch' }).click();

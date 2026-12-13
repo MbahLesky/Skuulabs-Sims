@@ -1,15 +1,19 @@
 // POINTER: the hands, with the mouse, a finger or a pen.
-//   - The bob, at rest: drag it up or down to pull the thread through the cork (a new
-//     length), or sideways to pull it aside; let go and it swings.
-//   - The bob, swinging: press it to catch it.
-//   - The stopwatch: press it to start, stop, or reset it.
-// A drag decides what it is from its first few pixels: mostly up or down, the length;
-// mostly sideways, the swing. The panel's buttons do the same for the keyboard.
+//   - The bob or the thread: drag sideways to pull the bob aside; let go and it swings.
+//     The thread can be caught anywhere along its lower part, so a finger need not find the
+//     small bob, and a swinging bob is caught as the press lands.
+//   - The bob, at rest: drag it straight up or down to pull the thread through the cork
+//     (a new length). Only a clearly vertical drag that starts on the bob does this: anything
+//     else pulls the bob aside, so letting it go never changes the length by mistake.
+//   - The stopwatch: press it to start or stop it. A press while it shows a time starts a
+//     new timing from zero (one press, not reset then start).
+// The panel's buttons do the same for the keyboard.
 // Part of the Simple pendulum sim (see parts/state.js).
 
 var press = null;        // a press that has not decided what it is yet: { what, x, y }
-var HANDLE_PAD = 16;     // extra pixels round the bob, so a finger can catch it
-var TAP_MOVE = 6;        // a press that moves less than this is a tap
+var HANDLE_PAD = 24;     // extra pixels round the bob, so a finger can catch it
+var THREAD_PAD = 22;     // how far from the thread a press still catches it
+var TAP_MOVE = 8;        // a press that moves less than this is a tap
 
 function pointerPoint(e) {
     var r = api.canvas.getBoundingClientRect();
@@ -21,11 +25,20 @@ function inside(p, b, pad) {
     return p.x >= b.x - pad && p.x <= b.x + b.w + pad && p.y >= b.y - pad && p.y <= b.y + b.h + pad;
 }
 
+// Distance from a point to the thread's lower part (from 40% of its length to the bob)
+function threadDistance(L, p, bob) {
+    var ax = L.pivot.x + (bob.x - L.pivot.x) * 0.4, ay = L.pivot.y + (bob.y - L.pivot.y) * 0.4;
+    var dx = bob.x - ax, dy = bob.y - ay, len2 = dx * dx + dy * dy;
+    var k = len2 ? model.clamp(((p.x - ax) * dx + (p.y - ay) * dy) / len2, 0, 1) : 0;
+    return Math.hypot(p.x - (ax + dx * k), p.y - (ay + dy * k));
+}
+
 function hitTest(p, L) {
     var bob = bobAt(L, state.length, bobAngle());
-    var reach = Math.max(bob.r + HANDLE_PAD, 24);
+    var reach = Math.max(bob.r + HANDLE_PAD, 30);
     if (Math.hypot(p.x - bob.x, p.y - bob.y) <= reach) return 'bob';
-    if (inside(p, L.watch.box, 6)) return 'watch';
+    if (inside(p, L.watch.box, 10)) return 'watch';
+    if (threadDistance(L, p, bob) <= THREAD_PAD) return 'thread';
     return null;
 }
 
@@ -47,7 +60,7 @@ function bindPointer(canvas) {
         // A swinging bob is caught where it is
         var caught = swinging();
         if (caught) stopBob();
-        press = { x: p.x, y: p.y, caught: caught };
+        press = { x: p.x, y: p.y, caught: caught, onBob: hit === 'bob' };
         canvas.style.cursor = 'grabbing';
         api.redraw();
     });
@@ -58,7 +71,9 @@ function bindPointer(canvas) {
         if (press && !state.held) {
             var dx = p.x - press.x, dy = p.y - press.y;
             if (Math.abs(dx) + Math.abs(dy) > TAP_MOVE) {
-                state.held = Math.abs(dy) > Math.abs(dx) ? { length: true } : { angle: 0 };
+                // Only a clearly vertical drag that starts on the bob changes the length
+                var vertical = press.onBob && Math.abs(dy) > 2.5 * Math.abs(dx);
+                state.held = vertical ? { length: true } : { angle: 0 };
             }
         }
         if (state.held) {

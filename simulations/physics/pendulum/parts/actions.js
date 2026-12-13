@@ -90,7 +90,8 @@ function stopBob() {
 
 // ---------- The stopwatch ----------
 
-// One press of the stopwatch's button: start, stop, or (when stopped with a time) reset
+// One press of the stopwatch's button: start or stop. Starting always counts from zero, so a
+// new timing needs one press, not a reset first (the last time is already in the table).
 function pressWatch() {
     var w = state.watch;
     window.SKUU_LAB.stopwatch.sounds.click();
@@ -99,9 +100,8 @@ function pressWatch() {
         w.running = false;
         w.time = simTime - w.startAt;
         recordTiming(w.time);
-    } else if (w.time > 0) {
-        w.time = 0;
     } else {
+        w.time = 0;
         w.running = true;
         w.startAt = simTime;
         w.angleAtStart = swinging() ? Math.abs(state.swing.theta0) : 0;

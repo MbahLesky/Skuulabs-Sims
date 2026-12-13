@@ -49,6 +49,19 @@ function drawLens(ctx, L) {
     ctx.restore();
 }
 
+function drawPlumb(ctx, L) {
+    ctx.save();
+    ctx.strokeStyle = tokens.interface.textMuted;
+    ctx.globalAlpha = 0.6;
+    ctx.lineWidth = 1;
+    ctx.setLineDash([4, 5]);
+    ctx.beginPath();
+    ctx.moveTo(L.pivot.x, L.pivot.y);
+    ctx.lineTo(L.pivot.x, L.pivot.y + state.length * L.pxPerCm + L.bobDrawR);
+    ctx.stroke();
+    ctx.restore();
+}
+
 function draw(ctx, w, h) {
     var lab = window.SKUU_LAB;
     var L = sceneLayout(w, h);
@@ -58,6 +71,8 @@ function draw(ctx, w, h) {
     drawBench(ctx, L);
     lab.retortStand.draw(ctx, L.standBox, { clampAt: L.clampAt, holdW: Math.max(10, L.bobDrawR * 1.8) });
     lab.metreRule.draw(ctx, L.ruleBox, { from: 0, to: L.ruleTo });
+    // While the bob is pulled aside: a faint plumb line from the cork, to see how far it is
+    if (state.held && state.held.angle !== undefined) drawPlumb(ctx, L);
     lab.pendulum.draw(ctx, L.penBox, { length: state.length * L.pxPerCm, bobR: L.bobDrawR, angle: bobAngle() });
     if (atRest() && !(state.held && state.held.length)) drawLens(ctx, L);
     lab.stopwatch.draw(ctx, L.watchBox, { time: watchTime(), running: state.watch.running, pressed: now < watchPressedUntil, t: now });
