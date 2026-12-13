@@ -111,6 +111,11 @@ h1 {
     transform: scale(0.97);
 }
 
+/* The side panel button: the left bar of its icon is filled while the panel shows */
+#panel-toggle[aria-pressed="false"] .fill {
+    display: none;
+}
+
 /* Visible ring when a keyboard user tabs to a control */
 :focus-visible {
     outline: 3px solid var(--i-focus);
@@ -125,6 +130,12 @@ h1 {
     grid-template-columns: 300px 1fr;
     grid-template-areas: "panel stage";
     min-height: 0;
+}
+
+/* The panel folded away: the bench takes the whole width */
+.app.panel-closed .body {
+    grid-template-columns: 1fr;
+    grid-template-areas: "stage";
 }
 
 /* The panel scrolls inside itself if its controls are too tall.
@@ -214,6 +225,20 @@ canvas {
         min-height: 320px;
     }
 
+    /* The header's buttons keep their size; the title wraps instead */
+    .top {
+        padding: 8px 10px;
+    }
+    .id {
+        flex-wrap: wrap;
+        column-gap: 8px;
+        row-gap: 0;
+    }
+    .tools {
+        gap: 6px;
+        flex-shrink: 0;
+    }
+
     .panel {
         border-right: 0;
         border-top: 1px solid var(--i-border);
@@ -288,6 +313,16 @@ canvas {
 .btn-row .btn {
     flex: 1 1 auto;
     padding: 0 10px;
+}
+
+/* A row of equal buttons that never wraps (e.g. −1, −0.1, +0.1, +1) */
+.btn-row.even {
+    display: grid;
+    grid-auto-flow: column;
+    grid-auto-columns: 1fr;
+}
+.btn-row.even .btn {
+    padding: 0 4px;
 }
 
 .btn[aria-pressed="true"] {
@@ -506,10 +541,22 @@ input[type="range"].slider:disabled {
     to { opacity: 1; transform: none; }
 }
 
+/* The instructions: closed at first, below the controls and results */
+.instructions {
+    padding-top: 8px;
+    border-top: 1px solid var(--i-border);
+}
+.instructions-body {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+
 /* A closed group the learner opens when needed (e.g. the bench actions as keyboard controls) */
 details.group > summary {
     cursor: pointer;
     list-style-position: inside;
+    padding: 7px 0;          /* about 32px to click */
 }
 details.group:not([open]) > :not(summary) {
     display: none;
@@ -552,6 +599,9 @@ details.group:not([open]) > :not(summary) {
     }
     .check {
         min-height: 44px;
+    }
+    details.group > summary {
+        padding: 12px 0;     /* about 44px for a finger */
     }
     .field {
         min-height: 40px;

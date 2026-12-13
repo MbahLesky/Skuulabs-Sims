@@ -33,6 +33,7 @@ async function where(page) {
       rule: { x: L.ruleBox.x + r.left, y: L.ruleBox.y + r.top, w: L.ruleBox.w, h: L.ruleBox.h },
       release: { x: L.release.x + r.left, y: L.release.y + r.top, w: L.release.w, h: L.release.h },
       auto: { x: L.auto.x + r.left, y: L.auto.y + r.top, w: L.auto.w, h: L.auto.h },
+      counterToggle: { x: L.counterToggle.x + r.left, y: L.counterToggle.y + r.top, w: L.counterToggle.w, h: L.counterToggle.h },
       counter: { x: L.counter.x + r.left, y: L.counter.y + r.top, w: L.counter.w, h: L.counter.h, inline: !!L.counter.inline }
     };
   });
@@ -74,6 +75,7 @@ async function letGo(page, angle) {
 
 const middle = (b) => ({ x: b.x + b.w / 2, y: b.y + b.h / 2 });
 async function pressRelease(page) { const w = await where(page); await page.mouse.click(middle(w.release).x, middle(w.release).y); }
+async function pressCounter(page) { const w = await where(page); await page.mouse.click(middle(w.counterToggle).x, middle(w.counterToggle).y); }
 async function pressAuto(page) { const w = await where(page); await page.mouse.click(middle(w.auto).x, middle(w.auto).y); }
 
 async function pressWatch(page) { const w = await where(page); await page.mouse.click(w.watch.x, w.watch.y); }
@@ -382,7 +384,7 @@ function boxesOverlap(a, b) {
 
   await test('path: the whole experiment with the keyboard controls only', null, async (page) => {
     await page.evaluate(() => document.querySelector('.keys').open = true);
-    const keys = page.locator('.keys');
+    const keys = page.locator('#panel');   // the length and stopwatch buttons, and the closed group's
     for (let i = 0; i < 5; i++) {
       // From 25 cm: +5, +15, ... cm with the +1 cm button
       const clicks = i === 0 ? 5 : 10;
@@ -548,8 +550,7 @@ function boxesOverlap(a, b) {
     assert.strictEqual((await st(page)).watch.running, false, 'off: Release leaves the stopwatch alone');
   });
 
-  await test('Release and Auto-start with the keyboard controls; the reaction-time note is shown', null, async (page) => {
-    await page.locator('details.keys summary').click();
+  await test('Release and Auto-start from the panel; the reaction-time note is in the instructions', null, async (page) => {
     const auto = page.getByRole('button', { name: 'Auto-start: off' });
     assert.strictEqual(await auto.getAttribute('aria-pressed'), 'false');
     await auto.click();
@@ -558,11 +559,12 @@ function boxesOverlap(a, b) {
     await page.getByRole('button', { name: 'Release (8°)' }).click();
     const s = await st(page);
     assert.ok(s.swing && s.watch.running, 'the keyboard Release let go and Auto-start started the stopwatch');
-    const text = await page.locator('#controls, body').first().textContent();
+    const text = await page.locator('#instructions').textContent();
     assert.ok(/reaction time/.test(text), 'the note on reaction time');
   });
 
   await test('phone: Release and Auto-start by touch-sized presses; the counter runs along the bench', { width: 390, height: 844 }, async (page) => {
+    await pressCounter(page);
     const w = await where(page);
     assert.ok(w.release.h >= 36 && w.auto.h >= 36 && w.release.w >= 64, 'big enough for a finger');
     assert.ok(w.counter.inline, 'the counter is on the front of the bench');
@@ -573,8 +575,108 @@ function boxesOverlap(a, b) {
     if (SHOTS) { await run(page, 4.3); await page.screenshot({ path: path.join(SHOTS, 'phone-auto-start.png') }); }
   });
 
+  // ---------- The Counter toggle, the side panel and the instructions ----------
+
+  await test('the counter is hidden at first; the bench switch and the panel button show and hide it, and it still counts', null, async (page) => {
+    let s = await st(page);
+    assert.strictEqual(s.showCounter, false, 'hidden at first: counting is the learner\'s');
+    const off = page.getByRole('button', { name: 'Counter: off' });
+    assert.strictEqual(await off.getAttribute('aria-pressed'), 'false');
+    // On the bench
+    await pressCounter(page);
+    assert.strictEqual((await st(page)).showCounter, true, 'the bench switch shows it');
+    assert.ok(/Two passes make one oscillation/.test(await page.locator('.message').textContent()));
+    assert.strictEqual(await page.getByRole('button', { name: 'Counter: on' }).getAttribute('aria-pressed'), 'true');
+    await pressCounter(page);
+    assert.strictEqual((await st(page)).showCounter, false, 'and hides it again');
+    assert.ok(/count the oscillations yourself/.test(await page.locator('.message').textContent()));
+    // Hidden, it still counts, so showing it mid-timing gives the right number
+    await pressRelease(page);
+    const T = await period(page);
+    await pressWatch(page);
+    await run(page, 3 * T);
+    assert.strictEqual((await st(page)).watch.passes, 6);
+    assert.ok(!/passed the middle/.test(await page.locator('#canvas').getAttribute('aria-description')), 'not described while hidden');
+    // From the panel
+    await page.getByRole('button', { name: 'Counter: off' }).click();
+    s = await st(page);
+    assert.strictEqual(s.showCounter, true);
+    assert.ok(/passed the middle 6 times/.test(await page.locator('#canvas').getAttribute('aria-description')), 'described once shown');
+    // Pressing the counter itself does nothing
+    const w = await where(page);
+    await page.mouse.click(middle(w.counter).x, middle(w.counter).y);
+    s = await st(page);
+    assert.ok(s.showCounter && s.watch.running && s.swing, 'nothing changed');
+  });
+
+  await test('the length and stopwatch controls are in view: the length buttons, Release, Stop and the stopwatch work, and never show the length', null, async (page) => {
+    const panel = page.locator('#panel');
+    assert.ok(await panel.isVisible());
+    assert.ok(await panel.getByRole('button', { name: '+1 cm' }).isVisible(), 'not in a closed group');
+    await panel.getByRole('button', { name: '+1 cm' }).click();
+    await panel.getByRole('button', { name: '+0.1 cm' }).click();
+    assert.ok(Math.abs((await st(page)).length - 26.1) < 1e-9);
+    await panel.getByRole('button', { name: '−0.1 cm' }).click();
+    await panel.getByRole('button', { name: '−1 cm' }).click();
+    assert.ok(Math.abs((await st(page)).length - 25) < 1e-9);
+    assert.ok(!/25[.,]0/.test(await panel.locator('.bench-controls').first().textContent()), 'l is read on the rule, not in the panel');
+    await panel.getByRole('button', { name: 'Release (8°)' }).click();
+    assert.ok((await st(page)).swing);
+    await panel.getByRole('button', { name: 'Start the stopwatch' }).click();
+    assert.ok((await st(page)).watch.running);
+    await panel.getByRole('button', { name: 'Stop the stopwatch' }).click();
+    assert.ok(!(await st(page)).watch.running);
+    await panel.getByRole('button', { name: 'Stop the bob' }).click();
+    assert.ok(!(await st(page)).swing);
+  });
+
+  await test('the instructions are kept but closed at first, after the controls and the table', null, async (page) => {
+    const box = page.locator('#instructions');
+    assert.ok(await box.isVisible(), 'the box shows');
+    assert.strictEqual(await box.evaluate((d) => d.open), false, 'closed at first');
+    assert.ok(!(await page.getByText(/Find g, the acceleration/).isVisible()), 'the task is hidden');
+    const order = await page.evaluate(() => {
+      const y = (sel) => document.querySelector(sel).getBoundingClientRect().top;
+      return { controls: y('.bench-controls'), table: y('table.results'), instructions: y('#instructions') };
+    });
+    assert.ok(order.controls < order.table && order.table < order.instructions, JSON.stringify(order));
+    await box.locator('summary').click();
+    assert.ok(await page.getByText(/Find g, the acceleration/).isVisible(), 'opened, the task shows');
+    assert.ok(await page.getByText(/reaction time/).isVisible());
+  });
+
+  await test('the side panel folds away and comes back; the bench takes the width', null, async (page) => {
+    const toggle = page.getByRole('button', { name: 'Show or hide the side panel' });
+    assert.strictEqual(await toggle.getAttribute('aria-pressed'), 'true');
+    const before = (await where(page)).canvas.w;
+    await toggle.click();
+    await page.waitForTimeout(100);
+    assert.ok(!(await page.locator('#panel').isVisible()), 'hidden');
+    assert.strictEqual(await toggle.getAttribute('aria-pressed'), 'false');
+    const after = (await where(page)).canvas.w;
+    assert.ok(after > before + 250, 'the bench is wider: ' + before + ' → ' + after);
+    // The bench still works without the panel
+    await pressRelease(page);
+    assert.ok((await st(page)).swing);
+    await toggle.click();
+    assert.ok(await page.locator('#panel').isVisible(), 'back');
+  });
+
+  await test('?panel=closed starts with the side panel folded away', null, async (page) => {
+    assert.ok(!(await page.locator('#panel').isVisible()));
+    assert.strictEqual(await page.getByRole('button', { name: 'Show or hide the side panel' }).getAttribute('aria-pressed'), 'false');
+  }, '?panel=closed');
+
+  await test('phone: the side panel button folds the panel away too, and the header fits', { width: 390, height: 844 }, async (page) => {
+    const width = await page.evaluate(() => document.documentElement.scrollWidth);
+    assert.ok(width <= 390, 'no sideways scroll: ' + width);
+    await page.getByRole('button', { name: 'Show or hide the side panel' }).click();
+    assert.ok(!(await page.locator('#panel').isVisible()));
+  });
+
   for (const [name, vp] of [['desktop 1280×800', { width: 1280, height: 800 }], ['phone 390×844', { width: 390, height: 844 }], ['short landscape 900×480', { width: 900, height: 480 }]]) {
     await test('layout ' + name + ': the card, the magnifier and the stopwatch do not overlap, for every length', vp, async (page) => {
+      await pressCounter(page);   // with the counter showing, the fullest bench
       for (const cm of [15, 30, 50, 80]) {
         await setLength(page, cm);
         const w = await where(page);
@@ -591,7 +693,7 @@ function boxesOverlap(a, b) {
       // The counter, Release and Auto-start: on the canvas, clear of the card, the magnifier,
       // the stopwatch, the rule and each other, at least 36 px tall
       const c = await card(page).boundingBox();
-      const tools = { counter: w.counter, release: w.release, auto: w.auto };
+      const tools = { counter: w.counter, release: w.release, auto: w.auto, counterToggle: w.counterToggle };
       for (const k in tools) {
         const b = tools[k];
         assert.ok(b.x >= w.canvas.x && b.y >= w.canvas.y && b.x + b.w <= w.canvas.x + w.canvas.w && b.y + b.h <= w.canvas.y + w.canvas.h, k + ' on the canvas');
@@ -599,8 +701,15 @@ function boxesOverlap(a, b) {
         assert.ok(!boxesOverlap(b, w.lens) && !boxesOverlap(b, w.watchBox) && !boxesOverlap(b, w.rule), k + ' over the bench things');
         assert.ok(b.h >= 20, k + ' tall enough');
       }
-      assert.ok(w.release.h >= 36 && w.auto.h >= 36, 'the buttons are at least 36 px tall');
-      assert.ok(!boxesOverlap(w.release, w.auto) && !boxesOverlap(w.counter, w.release) && !boxesOverlap(w.counter, w.auto), 'they do not overlap each other');
+      assert.ok(w.release.h >= 36 && w.auto.h >= 36 && w.counterToggle.h >= 36, 'the buttons are at least 36 px tall');
+      const names = Object.keys(tools);
+      for (let i = 0; i < names.length; i++) for (let j = i + 1; j < names.length; j++)
+        assert.ok(!boxesOverlap(tools[names[i]], tools[names[j]]), names[i] + ' and ' + names[j] + ' overlap');
+      // The panel's controls come first: the length, the stopwatch and the table are in view
+      for (const sel of ['.bench-controls', 'table.results']) {
+        const b = await page.locator(sel).first().boundingBox();
+        assert.ok(b && b.height > 0, sel + ' shows');
+      }
       if (SHOTS) await page.screenshot({ path: path.join(SHOTS, 'layout-' + vp.width + 'x' + vp.height + '.png') });
     });
   }
