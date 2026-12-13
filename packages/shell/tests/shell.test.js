@@ -14,7 +14,8 @@ const SIMS = {
   pendulum: { first: 'table.results', task: /Find g/ },
   'rates-of-reaction': { first: 'table.results', task: /Find how the temperature changes the rate/ },
   osmosis: { first: 'table.results', task: /same water potential as potato cells/ },
-  'assemble-computer': { first: 'table.results', task: /Build a working computer/ }
+  'assemble-computer': { first: 'table.results', task: /Build a working computer/ },
+  probability: { first: 'table.results', task: /compare with its probability/ }
 };
 const page = (sim) => 'file://' + path.resolve(__dirname, '../../../dist/' + sim + '.html');
 let passed = 0, failed = 0;
