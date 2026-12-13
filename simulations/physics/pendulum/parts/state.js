@@ -11,7 +11,8 @@ var api = null;                  // what the shell gave us: canvas, redraw, cont
 var ui = {};                     // the controls we build
 
 var START_LENGTH = 25;           // cm: the thread as the learner finds it
-var MAX_TIMINGS = 2;             // timings per length (the second is optional)
+var MAX_TIMINGS = 2;
+var RELEASE_DEG = 8;              // the Release button lets the bob go from this angle (a small swing)             // timings per length (the second is optional)
 
 // ---------- Teacher settings (from the parameters) ----------
 
@@ -30,7 +31,8 @@ function freshState() {
         length: START_LENGTH,    // cm, from the bottom of the cork to the centre of the bob
         swing: null,             // the bob swinging: { theta0, t0 (lab clock when let go), T }
         held: null,              // the bob in the hand: { angle } (pulled aside) or { length: true }
-        watch: { time: 0, running: false, startAt: 0 },
+        watch: { time: 0, running: false, startAt: 0, passes: 0 },   // passes: the bob through the middle, since it started
+        autoStart: false,        // letting the bob go starts the stopwatch (the Auto-start toggle)
         rows: [freshRow()],      // the table; the last row is the one being worked on while open
         open: true,              // the last row is still being worked on
         phase: 'readings',       // 'readings', 'graph' (drawing the line) or 'done' (g found)

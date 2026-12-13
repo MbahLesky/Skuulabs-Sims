@@ -49,6 +49,19 @@ function drawLens(ctx, L) {
     ctx.restore();
 }
 
+function drawPlumb(ctx, L) {
+    ctx.save();
+    ctx.strokeStyle = tokens.interface.textMuted;
+    ctx.globalAlpha = 0.6;
+    ctx.lineWidth = 1;
+    ctx.setLineDash([4, 5]);
+    ctx.beginPath();
+    ctx.moveTo(L.pivot.x, L.pivot.y);
+    ctx.lineTo(L.pivot.x, L.pivot.y + state.length * L.pxPerCm + L.bobDrawR);
+    ctx.stroke();
+    ctx.restore();
+}
+
 function draw(ctx, w, h) {
     var lab = window.SKUU_LAB;
     var L = sceneLayout(w, h);
@@ -58,11 +71,115 @@ function draw(ctx, w, h) {
     drawBench(ctx, L);
     lab.retortStand.draw(ctx, L.standBox, { clampAt: L.clampAt, holdW: Math.max(10, L.bobDrawR * 1.8) });
     lab.metreRule.draw(ctx, L.ruleBox, { from: 0, to: L.ruleTo });
+    // While the bob is pulled aside: a faint plumb line from the cork, to see how far it is
+    if (state.held && state.held.angle !== undefined) drawPlumb(ctx, L);
     lab.pendulum.draw(ctx, L.penBox, { length: state.length * L.pxPerCm, bobR: L.bobDrawR, angle: bobAngle() });
     if (atRest() && !(state.held && state.held.length)) drawLens(ctx, L);
     lab.stopwatch.draw(ctx, L.watchBox, { time: watchTime(), running: state.watch.running, pressed: now < watchPressedUntil, t: now });
 
+    drawTools(ctx, L, now);
     drawMessage(ctx, L, now);
+}
+
+// ---------- The bench's buttons: the counter, Release and Auto-start ----------
+
+// The biggest font (px, at most max) that fits the text in width
+function fitFont(ctx, text, width, max, weight) {
+    var size = max;
+    ctx.font = weight + ' ' + size + 'px ' + tokens.interface.fontStack;
+    while (size > 9 && ctx.measureText(text).width > width) {
+        size -= 0.5;
+        ctx.font = weight + ' ' + size + 'px ' + tokens.interface.fontStack;
+    }
+    return size;
+}
+
+function toolFrame(ctx, b, fill, stroke, pressed) {
+    var ui = tokens.interface;
+    var dy = pressed ? 2 : 0;
+    ctx.fillStyle = fill;
+    ctx.strokeStyle = stroke;
+    ctx.lineWidth = 1.5;
+    ctx.beginPath();
+    window.SKUU_LAB.shapes.roundedRect(ctx, b.x, b.y + dy, b.w, b.h - dy, parseFloat(ui.radius));
+    ctx.fill();
+    ctx.stroke();
+    return dy;
+}
+
+// Half oscillations as a number with ½ (7 passes: 3½)
+function halves(passes) {
+    var whole = Math.floor(passes / 2);
+    return passes % 2 ? (whole ? whole + '½' : '½') : String(whole);
+}
+
+function drawTools(ctx, L, now) {
+    if (!api) return;
+    var t = api.t, ui = tokens.interface;
+    ctx.save();
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+
+    // The counter: passes through the middle since the stopwatch started, and what they make
+    var c = L.counterBox, passes = state.watch.passes || 0;
+    var flash = now < passFlashUntil;
+    toolFrame(ctx, c, flash ? ui.background : ui.surface, flash ? ui.accent : ui.border, false);
+    var pad = 6, inner = c.w - pad * 2;
+    var osc = fill(t('passesOsc'), { n: halves(passes) });
+    if (c.inline) {
+        // One line on the front of the bench: "Passes the middle: 9  = 4½ oscillations"
+        var line = fill(t('passesLine'), { n: passes }) + '   ' + osc;
+        ctx.fillStyle = flash ? ui.accent : ui.text;
+        fitFont(ctx, line, inner, Math.min(15, c.h * 0.55), '600');
+        ctx.fillText(line, c.x + c.w / 2, c.y + c.h / 2);
+    } else {
+        ctx.fillStyle = ui.textMuted;
+        fitFont(ctx, t('passesLabel'), inner, 12, '600');
+        ctx.fillText(t('passesLabel'), c.x + c.w / 2, c.y + c.h * 0.2);
+        ctx.fillStyle = flash ? ui.accent : ui.text;
+        ctx.font = '700 ' + Math.round(c.h * 0.36) + 'px ' + ui.fontMono;
+        ctx.fillText(String(passes), c.x + c.w / 2, c.y + c.h * 0.5);
+        ctx.fillStyle = ui.textMuted;
+        fitFont(ctx, osc, inner, 12, '400');
+        ctx.fillText(osc, c.x + c.w / 2, c.y + c.h * 0.8);
+    }
+
+    // Release
+    var r = L.releaseBox;
+    var dy = toolFrame(ctx, r, ui.accent, ui.accent, toolPressed.what === 'release' && now < toolPressed.until);
+    ctx.fillStyle = ui.onAccent;
+    fitFont(ctx, t('release'), r.w - 12, Math.min(16, r.h * 0.4), '700');
+    ctx.fillText(t('release'), r.x + r.w / 2, r.y + r.h / 2 + dy / 2);
+
+    // Auto-start: a label and a switch (on: the knob at the right, coloured)
+    var a = L.autoBox, on = state.autoStart;
+    dy = toolFrame(ctx, a, ui.surface, on ? ui.accent : ui.border, toolPressed.what === 'auto' && now < toolPressed.until);
+    var sh = Math.min(18, a.h * 0.42), sw = sh * 1.8;
+    var label = t('autoStart');
+    var size = fitFont(ctx, label, a.w - sw - 22, 14, '600');
+    var twoLines = size < 11;           // too narrow side by side: the switch goes under the words
+    var sx, sy, tx, ty;
+    if (twoLines) {
+        size = fitFont(ctx, label, a.w - 10, 12, '600');
+        sh = Math.min(sh, a.h * 0.32); sw = sh * 1.8;
+        tx = a.x + a.w / 2; ty = a.y + a.h * 0.3 + dy / 2;
+        sx = a.x + (a.w - sw) / 2; sy = a.y + a.h * 0.68 - sh / 2 + dy / 2;
+    } else {
+        var tw = ctx.measureText(label).width, total = tw + 8 + sw;
+        tx = a.x + (a.w - total) / 2 + tw / 2; ty = a.y + a.h / 2 + dy / 2;
+        sx = a.x + (a.w - total) / 2 + tw + 8; sy = a.y + (a.h - sh) / 2 + dy / 2;
+    }
+    ctx.fillStyle = ui.text;
+    ctx.fillText(label, tx, ty);
+    ctx.fillStyle = on ? ui.accent : ui.border;
+    ctx.beginPath();
+    window.SKUU_LAB.shapes.roundedRect(ctx, sx, sy, sw, sh, sh / 2);
+    ctx.fill();
+    ctx.fillStyle = ui.surface;
+    ctx.beginPath();
+    ctx.arc(on ? sx + sw - sh / 2 : sx + sh / 2, sy + sh / 2, sh / 2 - 2.5, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.restore();
 }
 
 // The latest message, on the front of the bench for a few seconds, so it is seen where the

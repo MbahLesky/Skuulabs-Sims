@@ -29,9 +29,20 @@ All by hand on the bench (each also has a button in the closed “Keyboard contr
 - Drag the bob up or down to pull the thread through the cork (15 to 80 cm). A magnifier
   beside the bob shows the rule's millimetres and the bob's edges: it helps to read, it does
   not read for them.
-- Drag the bob sideways and let go: it swings (at its real period, damped slowly). Press it
-  to catch it.
-- Press the stopwatch: start, stop, reset. A stop writes the time into the table.
+- Drag the bob, or the thread anywhere along its lower part, sideways and let go: it swings
+  (at its real period, damped slowly), and a faint plumb line shows the vertical while it is
+  held aside. Only a clearly vertical drag on the bob changes the length. Press it to catch it.
+- **Release** (a bench button by the stopwatch) lets the bob go from 8°, a small swing; pressed
+  while it swings, it catches it and lets go from 8° again. Easier than a drag on a phone.
+- Press the stopwatch: start (always from zero), stop. A stop writes the time into the table.
+- **Auto-start** (a toggle by the stopwatch, off at first): when on, letting the bob go (by hand,
+  with Release or the keyboard) starts the stopwatch from zero, unless it is already running.
+  The learner still stops it. The panel's note says why many oscillations are timed: each press
+  is late by the reaction time (about 0.2 s), and over 20 oscillations that error is shared.
+- **The counter** shows how many times the bob has passed the middle since the stopwatch
+  started (two passes are one oscillation, shown as "= 3½ oscillations"). It keeps its count
+  when the stopwatch stops and starts from 0 with a new timing. On a narrow bench it runs along
+  the front of the bench; Release and Auto-start stack above the stopwatch.
 - Type l (from the rule) and n (as counted) into the table. An optional second timing per
   length is averaged.
 - After five lengths, drag the two ends of the line on the graph, then “Find g from my line”.

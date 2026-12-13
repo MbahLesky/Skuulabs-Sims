@@ -77,8 +77,29 @@ function letGo(angle) {
     if (Math.abs(a) < 0.005) { state.swing = null; refresh(); api.redraw(); return; }
     state.swing = { theta0: a, t0: simTime, T: model.period(state.length, a) };
     say(null);
+    // Auto-start: the stopwatch starts from zero as the bob goes
+    if (state.autoStart && !state.watch.running) pressWatch();
     startLoop();
 }
+
+// The Release button: the bob goes from a small angle (caught first if it was swinging)
+function releaseBob() {
+    toolPressed = { what: 'release', until: clock() + 160 };
+    if (swinging()) stopBob();
+    letGo(RELEASE_DEG * Math.PI / 180);
+    refresh();
+    api.redraw();
+}
+
+// The Auto-start toggle
+function toggleAutoStart() {
+    toolPressed = { what: 'auto', until: clock() + 160 };
+    state.autoStart = !state.autoStart;
+    say(state.autoStart ? 'autoOn' : 'autoOff');
+    startLoop();
+    api.redraw();
+}
+var toolPressed = { what: null, until: 0 };
 
 // Catch the bob and hold it still
 function stopBob() {
@@ -90,7 +111,8 @@ function stopBob() {
 
 // ---------- The stopwatch ----------
 
-// One press of the stopwatch's button: start, stop, or (when stopped with a time) reset
+// One press of the stopwatch's button: start or stop. Starting always counts from zero, so a
+// new timing needs one press, not a reset first (the last time is already in the table).
 function pressWatch() {
     var w = state.watch;
     window.SKUU_LAB.stopwatch.sounds.click();
@@ -99,9 +121,9 @@ function pressWatch() {
         w.running = false;
         w.time = simTime - w.startAt;
         recordTiming(w.time);
-    } else if (w.time > 0) {
-        w.time = 0;
     } else {
+        w.time = 0;
+        w.passes = 0;
         w.running = true;
         w.startAt = simTime;
         w.angleAtStart = swinging() ? Math.abs(state.swing.theta0) : 0;

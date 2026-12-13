@@ -50,7 +50,38 @@ function sceneLayout(w, h) {
     var sx = wide ? Math.min(L.lensX + L.lensR + 16, w - sw - 8) : 8;
     L.watchBox = { x: sx, y: L.benchY - sw / 0.82, w: sw, h: sw / 0.82 };
     L.watch = lab.stopwatch.layout(L.watchBox);
+    toolsLayout(L, wide);
     return L;
+}
+
+// The bench's own buttons, by the stopwatch: the swing counter, Release and Auto-start.
+// Right of the stopwatch where there is room (a wide bench), else stacked above it, kept
+// left of the stand. Each is at least 36px tall, so a finger finds it.
+function toolsLayout(L, wide) {
+    var wb = L.watchBox;
+    var btnH = Math.round(model.clamp(L.h * 0.07, 36, 46));
+    var countH = Math.round(btnH * 1.35);
+    var gap = 8;
+    var x, y, colW;
+    var roomRight = L.w - (wb.x + wb.w) - 20;
+    if (wide && roomRight >= 110) {
+        x = wb.x + wb.w + 12;
+        colW = Math.min(160, roomRight);
+        y = L.benchY - 4 - (countH + btnH * 2 + gap * 2);
+        L.counterBox = { x: x, y: y, w: colW, h: countH };
+        y += countH + gap;
+    } else {
+        // Above the stopwatch, with the counter on one line along the front of the bench
+        x = wb.x;
+        colW = Math.max(wb.w, Math.min(130, L.standBox.x - 8 - x));
+        if (wide) colW = Math.max(wb.w, 110);
+        x = Math.min(x, L.w - 8 - colW);
+        y = wb.y - gap - (btnH * 2 + gap);
+        var frontY = L.benchY + L.benchTop + 3;
+        L.counterBox = { x: 8, y: frontY, w: L.w - 16, h: Math.max(20, L.h - frontY - 3), inline: true };
+    }
+    L.releaseBox = { x: x, y: y, w: colW, h: btnH };
+    L.autoBox = { x: x, y: y + btnH + gap, w: colW, h: btnH };
 }
 
 // Where the bob is now (its centre), for a length in cm and an angle
