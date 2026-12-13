@@ -113,6 +113,24 @@ module.exports = {
     screenWarn:      '#FFB23E',                     // a warning on the screen
     antistaticMat:   '#7C8794',                     // the antistatic mat the parts lie on
     antistaticMatEdge: '#5E6874',
+    // Probability (packages/lab-components/maths)
+    dieBody:         '#FBFAF5',                     // a white die
+    dieSide:         '#DAD5C7',                     // its shaded sides
+    diePip:          '#1E2228',                     // the black dots (pips)
+    trayRim:         '#7A5534',                     // the wooden rim of the dice tray
+    trayRimDark:     '#5A3D24',
+    trayFelt:        '#2F6B4F',                     // the green felt the dice land on
+    trayFeltDark:    '#245640',
+    cupBody:         '#8A3B2E',                     // the leather dice cup
+    cupBodyDark:     '#662A20',
+    cupRim:          '#B5594A',
+    spinnerBoard:    '#F4F1E8',                     // the spinner's card
+    spinnerEdge:     '#3A3F47',                     // its edge and sector lines
+    spinnerRed:      '#D9483B',                     // its sectors
+    spinnerBlue:     '#3C74C9',
+    spinnerYellow:   '#F2C230',
+    spinnerGreen:    '#3E9B57',
+    spinnerArrow:    '#22272E',                     // the arrow and its pin
   },
 
   interface: {
