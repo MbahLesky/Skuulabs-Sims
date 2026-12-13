@@ -23,6 +23,12 @@ Density and Titration are the reference sims: when this guide is unclear, do wha
 
 - **Desktop (wider than 860px):** the panel on the left, the bench (the canvas) on the right, all in one screen.
 - **Narrow (860px or less):** the bench first, then the panel below; the page scrolls.
+- **The panel shows controls and results first.** A sim's task, hints and explanations go in
+  the shell's **Instructions** box (`api.instructions`), which is closed at first: the sims are
+  placed inside experiment pages that give their own instructions. Order in the panel: controls,
+  message, results table (and graph, review), "Keyboard controls", then Instructions.
+- **The panel folds away** with the header's panel button, like a sidebar, and the bench takes
+  the width. `?panel=closed` (or `SKUU_PARAMS.panel`) starts it closed.
 - The bench is the experiment. Keep it uncluttered: equipment only, no text blocks on it except
   the short bench message (§6) and labels that are part of the apparatus (bottle labels, scales).
 - Lay out with fractions of the canvas size, and check 1280×800, 390×844 (phone) and a short

@@ -54,9 +54,10 @@ function sceneLayout(w, h) {
     return L;
 }
 
-// The bench's own buttons, by the stopwatch: the swing counter, Release and Auto-start.
-// Right of the stopwatch where there is room (a wide bench), else stacked above it, kept
-// left of the stand. Each is at least 36px tall, so a finger finds it.
+// The bench's own buttons, by the stopwatch: the swing counter (only while its toggle is on),
+// Release, Auto-start and the Counter toggle. Right of the stopwatch where there is room (a
+// wide bench), else stacked above it, kept left of the stand. Each is at least 36px tall, so
+// a finger finds it.
 function toolsLayout(L, wide) {
     var wb = L.watchBox;
     var btnH = Math.round(model.clamp(L.h * 0.07, 36, 46));
@@ -67,21 +68,22 @@ function toolsLayout(L, wide) {
     if (wide && roomRight >= 110) {
         x = wb.x + wb.w + 12;
         colW = Math.min(160, roomRight);
-        y = L.benchY - 4 - (countH + btnH * 2 + gap * 2);
-        L.counterBox = { x: x, y: y, w: colW, h: countH };
-        y += countH + gap;
+        y = L.benchY - 4 - (btnH * 3 + gap * 2);
+        // The counter goes above the buttons, so they stay where they are when it shows
+        L.counterBox = { x: x, y: y - gap - countH, w: colW, h: countH };
     } else {
         // Above the stopwatch, with the counter on one line along the front of the bench
         x = wb.x;
         colW = Math.max(wb.w, Math.min(130, L.standBox.x - 8 - x));
         if (wide) colW = Math.max(wb.w, 110);
         x = Math.min(x, L.w - 8 - colW);
-        y = wb.y - gap - (btnH * 2 + gap);
+        y = wb.y - gap - (btnH * 3 + gap * 2);
         var frontY = L.benchY + L.benchTop + 3;
         L.counterBox = { x: 8, y: frontY, w: L.w - 16, h: Math.max(20, L.h - frontY - 3), inline: true };
     }
     L.releaseBox = { x: x, y: y, w: colW, h: btnH };
     L.autoBox = { x: x, y: y + btnH + gap, w: colW, h: btnH };
+    L.counterToggleBox = { x: x, y: y + (btnH + gap) * 2, w: colW, h: btnH };
 }
 
 // Where the bob is now (its centre), for a length in cm and an angle

@@ -65,10 +65,13 @@ function choiceRow(container, ids, onPick) {
 }
 
 function buildControls(container) {
+    // The task, the equation and how to work the bench are kept, in the shell's Instructions
+    // box, closed at first: the controls and the results table come first
+    var help = api.instructions || container;
     ui.task = el('p', 'hint');
     ui.equation = el('p', 'hint');
-    container.appendChild(ui.task);
-    container.appendChild(ui.equation);
+    help.appendChild(ui.task);
+    help.appendChild(ui.equation);
 
     // The reaction (hidden in locked mode). Changing it starts again with a new unknown.
     ui.reaction = el('div', 'group');
@@ -93,12 +96,6 @@ function buildControls(container) {
     // The slider goes up as the eye goes up: it holds minus the scale position, times 20
     ui.eye = slider(gear, 'ctl-eye', -1000, 40, 1, function (v) { setEye(-v / 20); });
     container.appendChild(gear);
-    buildKeyboardControls(container);
-
-    ui.hint = el('p', 'hint');
-    container.appendChild(ui.hint);
-    ui.lockedNote = el('p', 'hint');
-    container.appendChild(ui.lockedNote);
 
     // A polite live region for the messages
     ui.message = el('p', 'message');
@@ -107,6 +104,12 @@ function buildControls(container) {
     container.appendChild(ui.message);
 
     buildResults(container);
+    ui.lockedNote = el('p', 'hint');
+    container.appendChild(ui.lockedNote);
+    buildKeyboardControls(container);
+
+    ui.hint = el('p', 'hint');
+    help.appendChild(ui.hint);
 
     // A second live region, hidden from the eye, for what changed on the bench
     ui.announce = el('p', 'sr-only');

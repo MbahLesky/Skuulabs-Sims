@@ -81,7 +81,7 @@ function draw(ctx, w, h) {
     drawMessage(ctx, L, now);
 }
 
-// ---------- The bench's buttons: the counter, Release and Auto-start ----------
+// ---------- The bench's buttons: the counter, Release, Auto-start and the Counter toggle ----------
 
 // The biggest font (px, at most max) that fits the text in width
 function fitFont(ctx, text, width, max, weight) {
@@ -120,7 +120,25 @@ function drawTools(ctx, L, now) {
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
 
-    // The counter: passes through the middle since the stopwatch started, and what they make
+    // The counter (while its toggle is on): passes through the middle since the stopwatch
+    // started, and what they make
+    if (state.showCounter) drawCounter(ctx, L, now);
+
+    // Release
+    var r = L.releaseBox;
+    var dy = toolFrame(ctx, r, ui.accent, ui.accent, toolPressed.what === 'release' && now < toolPressed.until);
+    ctx.fillStyle = ui.onAccent;
+    fitFont(ctx, t('release'), r.w - 12, Math.min(16, r.h * 0.4), '700');
+    ctx.fillText(t('release'), r.x + r.w / 2, r.y + r.h / 2 + dy / 2);
+
+    // The two switches
+    drawSwitch(ctx, L.autoBox, t('autoStart'), state.autoStart, 'auto', now);
+    drawSwitch(ctx, L.counterToggleBox, t('counterSwitch'), state.showCounter, 'counterToggle', now);
+    ctx.restore();
+}
+
+function drawCounter(ctx, L, now) {
+    var t = api.t, ui = tokens.interface;
     var c = L.counterBox, passes = state.watch.passes || 0;
     var flash = now < passFlashUntil;
     toolFrame(ctx, c, flash ? ui.background : ui.surface, flash ? ui.accent : ui.border, false);
@@ -143,19 +161,13 @@ function drawTools(ctx, L, now) {
         fitFont(ctx, osc, inner, 12, '400');
         ctx.fillText(osc, c.x + c.w / 2, c.y + c.h * 0.8);
     }
+}
 
-    // Release
-    var r = L.releaseBox;
-    var dy = toolFrame(ctx, r, ui.accent, ui.accent, toolPressed.what === 'release' && now < toolPressed.until);
-    ctx.fillStyle = ui.onAccent;
-    fitFont(ctx, t('release'), r.w - 12, Math.min(16, r.h * 0.4), '700');
-    ctx.fillText(t('release'), r.x + r.w / 2, r.y + r.h / 2 + dy / 2);
-
-    // Auto-start: a label and a switch (on: the knob at the right, coloured)
-    var a = L.autoBox, on = state.autoStart;
-    dy = toolFrame(ctx, a, ui.surface, on ? ui.accent : ui.border, toolPressed.what === 'auto' && now < toolPressed.until);
+// A switch on the bench: a label and a track (on: the knob at the right, coloured)
+function drawSwitch(ctx, a, label, on, what, now) {
+    var ui = tokens.interface;
+    var dy = toolFrame(ctx, a, ui.surface, on ? ui.accent : ui.border, toolPressed.what === what && now < toolPressed.until);
     var sh = Math.min(18, a.h * 0.42), sw = sh * 1.8;
-    var label = t('autoStart');
     var size = fitFont(ctx, label, a.w - sw - 22, 14, '600');
     var twoLines = size < 11;           // too narrow side by side: the switch goes under the words
     var sx, sy, tx, ty;
@@ -179,7 +191,6 @@ function drawTools(ctx, L, now) {
     ctx.beginPath();
     ctx.arc(on ? sx + sw - sh / 2 : sx + sh / 2, sy + sh / 2, sh / 2 - 2.5, 0, Math.PI * 2);
     ctx.fill();
-    ctx.restore();
 }
 
 // The latest message, on the front of the bench for a few seconds, so it is seen where the

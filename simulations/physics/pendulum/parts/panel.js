@@ -37,17 +37,11 @@ function setLabel(b, text, tip) {
 }
 
 function buildControls(container) {
-    ui.task = el('p', 'hint');
-    container.appendChild(ui.task);
+    // First what the learner works with: the length, the swing and the stopwatch, then the
+    // table. The task and the explanations are kept, in the closed Instructions box (the shell's),
+    // because an experiment page around the sim gives its own.
     buildStepCard(api.step);
-    buildKeyboardControls(container);
-
-    ui.hint = el('p', 'hint');
-    container.appendChild(ui.hint);
-    ui.reactionNote = el('p', 'hint');
-    container.appendChild(ui.reactionNote);
-    ui.lockedNote = el('p', 'hint');
-    container.appendChild(ui.lockedNote);
+    buildBenchControls(container);
 
     // A polite live region for the messages
     ui.message = el('p', 'message');
@@ -58,6 +52,17 @@ function buildControls(container) {
     buildResults(container);
     buildGraph(container);
     buildReview(container);
+    ui.lockedNote = el('p', 'hint');
+    container.appendChild(ui.lockedNote);
+    buildKeyboardControls(container);
+
+    var help = api.instructions || container;
+    ui.task = el('p', 'hint');
+    help.appendChild(ui.task);
+    ui.hint = el('p', 'hint');
+    help.appendChild(ui.hint);
+    ui.reactionNote = el('p', 'hint');
+    help.appendChild(ui.reactionNote);
 
     // A second live region, hidden from the eye, for what changed on the bench
     ui.announce = el('p', 'sr-only');
@@ -89,34 +94,52 @@ function buildStepCard(card) {
     ui.moreBtn = button(ui.secGraph, moreReadings);
 }
 
-// The bench actions as buttons, for keyboard and screen-reader users. Closed by default, so the
-// experiment is done by hand on the bench, not by clicking through buttons.
-function buildKeyboardControls(container) {
-    var box = el('details', 'group keys');
-    ui.keysSummary = el('summary', 'group-title');
-    box.appendChild(ui.keysSummary);
-    ui.lengthTitle = el('p', 'hint');
+// The length and the stopwatch, always in view: the same as doing it on the bench (drag the
+// bob up or down, press Release, press the stopwatch, the two switches). They never show the
+// length: l is read on the metre rule.
+function buildBenchControls(container) {
+    var box = el('div', 'group bench-controls');
+    ui.lengthTitle = el('h3', 'group-title');
     box.appendChild(ui.lengthTitle);
     var row = btnRow(box);
+    row.classList.add('even');
     ui.lengthBtns = [-1, -0.1, 0.1, 1].map(function (d) {
         var b = button(row, function () { setLength(state.length + d); });
         b.setAttribute('data-step', d);
         return b;
     });
+    row = btnRow(box);
+    row.classList.add('even');
+    ui.releaseBtn = button(row, releaseBob);
+    ui.stopBtn = button(row, stopBob);
+    container.appendChild(box);
+
+    box = el('div', 'group bench-controls');
+    ui.watchTitle = el('h3', 'group-title');
+    box.appendChild(ui.watchTitle);
+    row = btnRow(box);
+    ui.watchBtn = button(row, pressWatch);
+    row = btnRow(box);
+    row.classList.add('even');
+    ui.autoBtn = button(row, toggleAutoStart);
+    ui.counterBtn = button(row, toggleCounter);
+    container.appendChild(box);
+}
+
+// The other bench actions as buttons, for keyboard and screen-reader users: letting go from a
+// chosen angle and moving the line's ends. Closed by default, so they are done by hand.
+function buildKeyboardControls(container) {
+    var box = el('details', 'group keys');
+    ui.keysSummary = el('summary', 'group-title');
+    box.appendChild(ui.keysSummary);
     ui.swingTitle = el('p', 'hint');
     box.appendChild(ui.swingTitle);
-    row = btnRow(box);
+    var row = btnRow(box);
     ui.swingBtns = [5, 10, 20, 30].map(function (deg) {
         var b = button(row, function () { if (swinging()) stopBob(); letGo(deg * Math.PI / 180); });
         b.setAttribute('data-deg', deg);
         return b;
     });
-    row = btnRow(box);
-    ui.releaseBtn = button(row, releaseBob);
-    ui.stopBtn = button(row, stopBob);
-    row = btnRow(box);
-    ui.watchBtn = button(row, pressWatch);
-    ui.autoBtn = button(row, toggleAutoStart);
     ui.lineTitle = el('p', 'hint');
     box.appendChild(ui.lineTitle);
     row = btnRow(box);
@@ -192,7 +215,7 @@ function describeScene(t) {
     else parts.push(t('sceneRest'));
     var wt = watchTime();
     parts.push(state.watch.running ? t('sceneWatchRunning') : fill(t('sceneWatch'), { s: fmt(wt, 2) }));
-    if (state.watch.passes) parts.push(fill(t('scenePasses'), { n: state.watch.passes }));
+    if (state.showCounter && state.watch.passes) parts.push(fill(t('scenePasses'), { n: state.watch.passes }));
     if (state.autoStart) parts.push(t('sceneAuto'));
     return parts.join(' ');
 }
@@ -207,10 +230,14 @@ function refresh() {
 
     // The keyboard controls
     ui.keysSummary.textContent = t('keysTitle');
-    ui.lengthTitle.textContent = fill(t('lengthTitle'), { l: fmt(state.length, 1) });
+    ui.lengthTitle.textContent = t('lengthTitle');
+    ui.watchTitle.textContent = t('watchTitle');
     ui.lengthBtns.forEach(function (b) {
         var d = Number(b.getAttribute('data-step'));
-        setLabel(b, (d > 0 ? '+' : '−') + fmt(Math.abs(d), Math.abs(d) < 1 ? 1 : 0) + ' cm', t(d > 0 ? 'longerTip' : 'shorterTip'));
+        // "+1" on the button (the group says cm), "+1 cm" for screen readers
+        var amount = (d > 0 ? '+' : '−') + fmt(Math.abs(d), Math.abs(d) < 1 ? 1 : 0);
+        setLabel(b, amount, t(d > 0 ? 'longerTip' : 'shorterTip'));
+        b.setAttribute('aria-label', amount + ' cm');
         b.disabled = !atRest();
     });
     ui.swingTitle.textContent = t('swingTitle');
@@ -225,6 +252,8 @@ function refresh() {
     setLabel(ui.releaseBtn, t('release') + ' (' + RELEASE_DEG + '°)', fill(t('releaseTip'), { deg: RELEASE_DEG }));
     setLabel(ui.autoBtn, t(state.autoStart ? 'autoOnLabel' : 'autoOffLabel'), t('autoTip'));
     ui.autoBtn.setAttribute('aria-pressed', state.autoStart ? 'true' : 'false');
+    setLabel(ui.counterBtn, t(state.showCounter ? 'counterOnLabel' : 'counterOffLabel'), t('counterTip'));
+    ui.counterBtn.setAttribute('aria-pressed', state.showCounter ? 'true' : 'false');
     ui.lineTitle.textContent = t('lineTitle');
     ui.lineTitle.hidden = state.phase === 'readings';
     ui.lineBtns.forEach(function (b) {

@@ -99,6 +99,15 @@ function toggleAutoStart() {
     startLoop();
     api.redraw();
 }
+// The Counter toggle: shows or hides the swing counter (it counts either way)
+function toggleCounter() {
+    toolPressed = { what: 'counterToggle', until: clock() + 160 };
+    state.showCounter = !state.showCounter;
+    say(state.showCounter ? 'counterOn' : 'counterOff');
+    startLoop();
+    refresh();
+    api.redraw();
+}
 var toolPressed = { what: null, until: 0 };
 
 // Catch the bob and hold it still

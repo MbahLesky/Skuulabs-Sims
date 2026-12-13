@@ -42,6 +42,8 @@ function hitTest(p, L) {
     if (inside(p, L.watch.box, 10)) return 'watch';
     if (inside(p, L.releaseBox, 4)) return 'release';
     if (inside(p, L.autoBox, 4)) return 'auto';
+    if (inside(p, L.counterToggleBox, 4)) return 'counterToggle';
+    if (state.showCounter && inside(p, L.counterBox, 0)) return 'counter';
     if (threadDistance(L, p, bob) <= THREAD_PAD) return 'thread';
     return null;
 }
@@ -63,6 +65,8 @@ function bindPointer(canvas) {
         if (hit === 'watch') { pressWatch(); return; }
         if (hit === 'release') { releaseBob(); return; }
         if (hit === 'auto') { toggleAutoStart(); return; }
+        if (hit === 'counterToggle') { toggleCounter(); return; }
+        if (hit === 'counter') return;   // the counter is only to read
         // A swinging bob is caught where it is
         var caught = swinging();
         if (caught) stopBob();

@@ -31,6 +31,8 @@
   var UI = {
     en: {
       controls: 'Controls',
+      instructions: 'Instructions',
+      panelTip: 'Show or hide the side panel',
       restore: 'Restore defaults',
       restoreTip: 'Reset the simulation to its starting state',
       language: 'Language',
@@ -41,6 +43,8 @@
     },
     fr: {
       controls: 'Commandes',
+      instructions: 'Consignes',
+      panelTip: 'Afficher ou masquer le panneau latéral',
       restore: 'Rétablir les valeurs par défaut',
       restoreTip: 'Remettre la simulation à son état initial',
       language: 'Langue',
@@ -140,6 +144,21 @@
     soundButton.hidden = true;
   }
 
+  // The side panel folds away like a sidebar, so the bench can take the whole width.
+  // ?panel=closed (or SKUU_PARAMS.panel) starts it closed, for an experiment page that
+  // gives its own instructions around the sim.
+  var app = $('.app');
+  var panelButton = $('#panel-toggle');
+  function setPanel(open) {
+    app.classList.toggle('panel-closed', !open);
+    $('#panel').hidden = !open;
+    panelButton.setAttribute('aria-pressed', String(open));
+    draw();
+  }
+  panelButton.addEventListener('click', function () {
+    setPanel(panelButton.getAttribute('aria-pressed') !== 'true');
+  });
+
   // Restore defaults: ask the sim to reset itself, then redraw
   $('#restore').addEventListener('click', function () {
     if (S && S.reset) S.reset();
@@ -150,7 +169,12 @@
   // the empty controls area to fill with its own controls, the step card (for sims that
   // guide the learner step by step; it stays hidden unless the sim fills it), the word
   // lookup, and the parameters from outside
-  if (S && S.init) S.init({ canvas: canvas, redraw: draw, controls: $('#controls'), step: $('#step'), t: t, params: params });
+  // The instructions box is closed at first: the sim puts its task, hints and explanations
+  // there, so the controls and the results are what the learner sees first.
+  var instructions = $('#instructions-body');
+  if (S && S.init) S.init({ canvas: canvas, redraw: draw, controls: $('#controls'), step: $('#step'), instructions: instructions, t: t, params: params });
+  $('#instructions').hidden = !instructions.children.length;
+  if (params.panel === 'closed') setPanel(false);
 
   // Redraw whenever the canvas changes size (window resize, phone rotation).
   // Older browsers without ResizeObserver fall back to the window resize event.
