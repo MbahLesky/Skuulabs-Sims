@@ -52,7 +52,7 @@ var STRINGS = {
         sceneWatch: 'The stopwatch reads {s} s.',
         sceneWatchRunning: 'The stopwatch is running.',
         // the keyboard controls
-        lengthTitle: 'Length of the thread (cm)',
+        lengthTitle: 'Length of the thread: {l} cm',
         watchTitle: 'Stopwatch',
         counterSwitch: 'Counter',
         counterOnLabel: 'Counter: on',
@@ -178,7 +178,7 @@ var STRINGS = {
         sceneRest: 'Il est au repos ; une loupe montre la règle à côté de la boule.',
         sceneWatch: 'Le chronomètre indique {s} s.',
         sceneWatchRunning: 'Le chronomètre tourne.',
-        lengthTitle: 'Longueur du fil (cm)',
+        lengthTitle: 'Longueur du fil : {l} cm',
         watchTitle: 'Chronomètre',
         counterSwitch: 'Compteur',
         counterOnLabel: 'Compteur : affiché',
