@@ -41,17 +41,14 @@ function setLabel(b, text, tip) {
 }
 
 function buildControls(container) {
+    // The task, the shelf's labels and how to work the bench are kept, in the shell's
+    // Instructions box, closed at first: the results table comes first
+    var help = api.instructions || container;
     ui.task = el('p', 'hint');
     ui.legend = el('p', 'hint');
-    container.appendChild(ui.task);
-    container.appendChild(ui.legend);
+    help.appendChild(ui.task);
+    help.appendChild(ui.legend);
     buildStepCard(api.step);
-    buildKeyboardControls(container);
-
-    ui.hint = el('p', 'hint');
-    container.appendChild(ui.hint);
-    ui.lockedNote = el('p', 'hint');
-    container.appendChild(ui.lockedNote);
 
     // A polite live region for the messages
     ui.message = el('p', 'message');
@@ -60,6 +57,12 @@ function buildControls(container) {
     container.appendChild(ui.message);
 
     buildResults(container);
+    ui.lockedNote = el('p', 'hint');
+    container.appendChild(ui.lockedNote);
+    buildKeyboardControls(container);
+
+    ui.hint = el('p', 'hint');
+    help.appendChild(ui.hint);
 
     // A second live region, hidden from the eye, for what changed on the bench
     ui.announce = el('p', 'sr-only');
