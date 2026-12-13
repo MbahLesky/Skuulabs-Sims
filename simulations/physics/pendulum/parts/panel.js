@@ -95,8 +95,8 @@ function buildStepCard(card) {
 }
 
 // The length and the stopwatch, always in view: the same as doing it on the bench (drag the
-// bob up or down, press Release, press the stopwatch, the two switches). They never show the
-// length: l is read on the metre rule.
+// bob up or down, press Release, press the stopwatch, the two switches). The group's title
+// shows the length now, so the learner sees what the buttons change.
 function buildBenchControls(container) {
     var box = el('div', 'group bench-controls');
     ui.lengthTitle = el('h3', 'group-title');
@@ -230,7 +230,7 @@ function refresh() {
 
     // The keyboard controls
     ui.keysSummary.textContent = t('keysTitle');
-    ui.lengthTitle.textContent = t('lengthTitle');
+    ui.lengthTitle.textContent = fill(t('lengthTitle'), { l: fmt(state.length, 1) });
     ui.watchTitle.textContent = t('watchTitle');
     ui.lengthBtns.forEach(function (b) {
         var d = Number(b.getAttribute('data-step'));

@@ -609,7 +609,7 @@ function boxesOverlap(a, b) {
     assert.ok(s.showCounter && s.watch.running && s.swing, 'nothing changed');
   });
 
-  await test('the length and stopwatch controls are in view: the length buttons, Release, Stop and the stopwatch work, and never show the length', null, async (page) => {
+  await test('the length and stopwatch controls are in view: the length shows and follows the buttons and the bench; Release, Stop and the stopwatch work', null, async (page) => {
     const panel = page.locator('#panel');
     assert.ok(await panel.isVisible());
     assert.ok(await panel.getByRole('button', { name: '+1 cm' }).isVisible(), 'not in a closed group');
@@ -619,7 +619,17 @@ function boxesOverlap(a, b) {
     await panel.getByRole('button', { name: '−0.1 cm' }).click();
     await panel.getByRole('button', { name: '−1 cm' }).click();
     assert.ok(Math.abs((await st(page)).length - 25) < 1e-9);
-    assert.ok(!/25[.,]0/.test(await panel.locator('.bench-controls').first().textContent()), 'l is read on the rule, not in the panel');
+    const title = panel.locator('.bench-controls .group-title').first();
+    assert.strictEqual(await title.textContent(), 'Length of the thread: 25.0 cm');
+    assert.ok(await title.isVisible());
+    await panel.getByRole('button', { name: '+1 cm' }).click();
+    assert.strictEqual(await title.textContent(), 'Length of the thread: 26.0 cm', 'follows the buttons');
+    await setLength(page, 40);
+    assert.ok(/Length of the thread: 4\d[.]\d cm/.test(await title.textContent()), 'follows a drag on the bench: ' + await title.textContent());
+    await page.locator('[data-lang=fr]').click();
+    assert.ok(/^Longueur du fil : 4\d,\d cm$/.test(await title.textContent()), 'French, with a comma: ' + await title.textContent());
+    await page.locator('[data-lang=en]').click();
+    await page.locator('#restore').click();
     await panel.getByRole('button', { name: 'Release (8°)' }).click();
     assert.ok((await st(page)).swing);
     await panel.getByRole('button', { name: 'Start the stopwatch' }).click();
