@@ -95,6 +95,7 @@ function bindPointer(canvas) {
                 else moveFlask(c.over);
             }
         } else if (c.moved && (c.item === 'fa1' || c.item === 'fa2')) say('pourHow');
+        if (c.moved && (!c.over || c.item === 'fa1' || c.item === 'fa2')) soundPutBack(c.item);
         changed();
     }
     canvas.addEventListener('pointerup', end);

@@ -53,3 +53,12 @@ reason are chosen from buttons and can be changed.
 
 `?readings=3..8` (default 5), `?locked=1`. Instructions sit in the shell's closed
 Instructions box; controls and the results table come first in the panel.
+
+## 7. Sounds
+
+All from the shared sounds (no sound files), played in `parts/sounds.js`: water runs while a
+bottle pours (and for the pour buttons); a cylinder tipped into the flask touches glass and
+pours; tipped into the waste it splashes; the flask emptied gurgles; the flask set down clinks
+(softly on the paper, with a splash in the bath); anything let go of goes back with a clink;
+the bath's knob clicks and the hot water simmers and bubbles, more when hotter; the stopwatch
+clicks. The header's sound button turns them all off.

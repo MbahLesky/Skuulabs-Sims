@@ -137,12 +137,41 @@ window.SKUU_LAB = window.SKUU_LAB || {};
         ctx.restore();
     }
 
+    // ---------- Its sounds (from the sound engine, core/sound.js) ----------
+    function engine() { return window.SKUU_LAB.sound; }
+
+    // The hot water simmering: a soft low rumble while the heater is on.
+    //   level 0 (off or cold) to 1 (hottest). Call when it changes; 0 fades it out.
+    function simmer(level) {
+        engine().loop('waterBath', level * 0.6, { freq: 260 + 140 * level, q: 0.9, wobble: 90, gain: 0.12 });
+    }
+
+    // Now and then a small bubble rises in the hot water. Call once a frame with the time
+    // passed (s) and the level; it decides when a bubble pops (more often when hotter).
+    function bubbles(dt, level) {
+        if (level <= 0 || Math.random() > dt * 6 * level) return;
+        var pitch = 350 + Math.random() * 500;
+        engine().tone({ freq: pitch, to: pitch * 1.7, time: 0.07, loudness: 0.04 + 0.05 * level });
+    }
+
+    // The hot plate's knob or button clicks to a new setting
+    function knob() {
+        engine().tone({ freq: 1400, to: 900, time: 0.025, loudness: 0.12, wave: 'square' });
+        engine().burst({ from: 3000, to: 1500, time: 0.02, loudness: 0.08 });
+    }
+
     window.SKUU_LAB.waterBath = {
         title: 'Water bath',
         category: 'fittings',
-        description: 'A beaker of hot water on a hot plate with a timer, to heat test tubes. Draw part "back", the tubes, then part "front". Inputs: part, slots, on, display, t.',
+        description: 'A beaker of hot water on a hot plate with a timer, to heat test tubes. Draw part "back", the tubes, then part "front". Inputs: part, slots, on, display, t. Its sounds: sounds.simmer(level), sounds.bubbles(dt, level), sounds.knob().',
         layout: layout,
         draw: draw,
+        sounds: { simmer: simmer, bubbles: bubbles, knob: knob },
+        soundDemos: [
+            { label: 'Simmering', play: function () { simmer(0.8); var n = 0;
+                var id = setInterval(function () { bubbles(0.05, 0.8); if (++n > 40) { clearInterval(id); simmer(0); } }, 50); } },
+            { label: 'Knob click', play: knob }
+        ],
         specimens: [
             { label: 'On, timer at 1:20', props: { display: '1:20', t: 600 } },
             { label: 'Off', props: { on: false } }

@@ -45,11 +45,12 @@ function tick() {
     var dt = Math.min(0.1, (now - lastTick) / 1000);   // never a big jump (after the tab was hidden)
     lastTick = now;
     flowStep(dt);
+    soundTick(dt);
     var shown = shownNow();
     if (shown !== lastShown) { lastShown = shown; refresh(); }
     api.redraw();
     if (busy(now) && window.requestAnimationFrame) window.requestAnimationFrame(tick);
-    else { running = false; refresh(); api.redraw(); }
+    else { running = false; soundTick(0); refresh(); api.redraw(); }
 }
 
 function startLoop() {
