@@ -24,6 +24,7 @@ function restart() {
     carry = null;
     tipAnim = null;
     watchPressedUntil = 0;
+    soundStop();
     if (api) {
         api.canvas.style.cursor = '';
         refresh();

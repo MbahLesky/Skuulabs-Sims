@@ -17,10 +17,11 @@ window.SKUU_CONFIG = {
     version: '1.0.0',
     // The sim's code, by job, in parts/. The build joins them, in this order, with sim.js last.
     parts: ['state.js', 'words.js', 'layout.js', 'actions.js', 'flow.js', 'drawing.js',
-        'pointer.js', 'graph.js', 'panel.js', 'results.js'],
+        'pointer.js', 'sounds.js', 'graph.js', 'panel.js', 'results.js'],
     // The build includes only these (plus everything in core)
     components: [
         'materials/water',
+        'materials/glass',
         'glassware/reagent-bottle',
         'glassware/graduated-cylinder',
         'glassware/conical-flask',

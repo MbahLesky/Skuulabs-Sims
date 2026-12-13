@@ -54,6 +54,7 @@ function pourIntoCylinder(id, v) {
 function emptyCylinder(id) {
     if (state.cyl[id] <= 0) { say('cylEmpty'); return; }
     tipAnim = { item: id, target: 'waste', until: clock() + 500 };
+    soundTip(id, 'waste');
     state.cyl[id] = 0;
     state.focus = id;
     say('cylEmptied');
@@ -77,6 +78,7 @@ function pourIntoFlask(id) {
     } else f.fa2 = Math.round((f.fa2 + v) * 1000) / 1000;
     state.cyl[id] = 0;
     tipAnim = { item: id, target: 'flask', until: clock() + 500 };
+    soundTip(id, 'flask');
     state.focus = 'thermo';
     if (f.fa1 > 0 && f.fa2 > 0) startReaction();
     else say(null);
@@ -100,6 +102,7 @@ function moveFlask(to) {
     if (to === state.flask.at) return;
     if (reacting() && to !== 'cross') { say('leaveOnCross'); return; }
     state.flask.at = to;
+    soundFlaskTo(to);
     state.focus = 'thermo';
     say(to === 'bath' && !state.bath ? 'bathOff' : null);
     startLoop();
@@ -112,6 +115,7 @@ function emptyFlask() {
     if (f.fa1 <= 0 && f.fa2 <= 0 && !state.reaction) { say('flaskEmpty'); return; }
     var discarded = reacting();
     tipAnim = { item: 'flask', target: 'waste', until: clock() + 500 };
+    sfx().water.sounds.drain();
     state.wasteVolume = Math.min(WASTE_SIZE * 0.8, (state.wasteVolume || 0) + f.fa1 + f.fa2);
     state.reaction = null;
     var at = f.at;
@@ -127,6 +131,7 @@ function emptyFlask() {
 
 function setBath(T) {
     state.bath = T;
+    soundBath();
     changed();
     startLoop();
 }

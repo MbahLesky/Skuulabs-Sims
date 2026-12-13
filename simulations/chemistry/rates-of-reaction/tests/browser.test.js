@@ -494,6 +494,79 @@ const LAND = { width: 900, height: 480 };
     assert.match(d, /water bath is off/);
   });
 
+  // Every action on the bench makes its sound (the shared sounds of water, glass, the bath and
+  // the stopwatch), and none plays with sound off. The engine is wrapped to list what plays.
+  const listen = (p) => p.evaluate(() => {
+    window.__heard = [];
+    const s = window.SKUU_LAB.sound;
+    ['loop', 'burst', 'tone'].forEach((k) => {
+      const real = s[k];
+      s[k] = function (...a) {
+        if (s.isEnabled() && (k !== 'loop' || a[1] > 0)) window.__heard.push(k === 'loop' ? 'loop:' + a[0] : k);
+        return real.apply(this, a);
+      };
+    });
+  });
+  const heard = async (p, fn) => {
+    await p.evaluate(() => { window.__heard = []; });
+    await fn();
+    await p.waitForTimeout(80);
+    return p.evaluate(() => window.__heard.slice());
+  };
+  await test(browser, 'sounds: pouring, tipping, putting down, the bath and the stopwatch are heard', DESK, async (p) => {
+    await listen(p);
+    let w = await where(p);
+    // Holding a bottle over its cylinder: running water while it pours
+    await p.mouse.move(grab(w.fa1).x, grab(w.fa1).y);
+    await p.mouse.down();
+    const over = await zoneMiddle(p, 'fa1', 'A');
+    await p.mouse.move(over.x, over.y, { steps: 6 });
+    await p.waitForTimeout(200);
+    const pouring = await p.evaluate(() => window.SKUU_LAB.sound.running());
+    assert.ok(pouring.includes('bottle'), 'no running water while pouring: ' + pouring);
+    let h = await heard(p, async () => { await run(p, 6); await p.mouse.up(); await p.waitForTimeout(150); });
+    assert.ok(h.some((x) => x === 'burst'), 'the bottle put back made no sound');
+    assert.ok(!(await p.evaluate(() => window.SKUU_LAB.sound.running())).includes('bottle'), 'the pour kept running');
+    // The cylinder into the flask: glass touches glass, then a pour
+    h = await heard(p, () => cylTo(p, 'A', 'flask'));
+    assert.ok(h.includes('tone') && h.includes('loop:tip'), 'tipping into the flask: ' + h);
+    // The bath's knob, and its simmer while on
+    h = await heard(p, () => pressPlate(p));
+    assert.ok(h.includes('tone') && h.includes('loop:waterBath'), 'the bath setting: ' + h);
+    // The flask into the bath (a splash and glass), onto the paper (soft glass)
+    h = await heard(p, () => flaskTo(p, 'bath'));
+    assert.ok(h.filter((x) => x === 'burst').length >= 2, 'into the bath: ' + h);
+    h = await heard(p, () => flaskTo(p, 'cross'));
+    assert.ok(h.includes('burst') && h.includes('tone'), 'onto the cross: ' + h);
+    // The stopwatch clicks; the flask emptied into the waste gurgles
+    h = await heard(p, () => pressWatch(p));
+    assert.ok(h.includes('tone'), 'the stopwatch: ' + h);
+    h = await heard(p, () => flaskTo(p, 'waste'));
+    assert.ok(h.filter((x) => x === 'tone').length >= 5, 'emptying the flask: ' + h);
+    // The bath off again: the simmer stops
+    while ((await st(p)).bath) await pressPlate(p);
+    await p.waitForTimeout(700);
+    assert.ok(!(await p.evaluate(() => window.SKUU_LAB.sound.running())).includes('waterBath'), 'the bath still simmers when off');
+    // Sound off (the header button): nothing plays
+    await p.locator('#sound').click();
+    w = await where(p);
+    h = await heard(p, () => pressPlate(p));
+    assert.deepStrictEqual(h, [], 'heard with sound off');
+    await p.locator('#sound').click();
+  });
+
+  await test(browser, 'sounds: the keyboard buttons pour and tip with sound too', DESK, async (p) => {
+    await listen(p);
+    await p.locator('#controls summary', { hasText: 'Keyboard' }).click();
+    const key = (k) => p.locator('button[data-key="' + k + '"]').click();
+    let h = await heard(p, () => key('pourA10'));
+    assert.ok(h.includes('loop:keyPour'), 'pour button: ' + h);
+    h = await heard(p, () => key('cylAFlask'));
+    assert.ok(h.includes('loop:tip'), 'tip button: ' + h);
+    h = await heard(p, () => key('toBath'));
+    assert.ok(h.includes('burst'), 'to bath button: ' + h);
+  });
+
   await test(browser, 'Restore defaults: back to clean glassware and an empty table', DESK, async (p) => {
     await oneRun(p);
     await p.locator('#restore').click();

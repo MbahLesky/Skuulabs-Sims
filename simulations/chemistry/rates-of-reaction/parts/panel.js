@@ -152,14 +152,14 @@ function buildKeyboardControls(container) {
         ui.keys[key] = { title: p, btns: specs.map(function (s) { var b = button(row, s.fn); b.setAttribute('data-key', s.key); return b; }) };
     }
     line('A', [
-        { key: 'pourA10', fn: function () { pourIntoCylinder('A', 10); changed(); } },
-        { key: 'pourA1', fn: function () { pourIntoCylinder('A', 1); changed(); } },
+        { key: 'pourA10', fn: function () { pourIntoCylinder('A', 10); soundPour('keyPour', 0.7, state.cyl['A'] / LIM.cylA, 300); changed(); } },
+        { key: 'pourA1', fn: function () { pourIntoCylinder('A', 1); soundPour('keyPour', 0.5, state.cyl['A'] / LIM.cylA, 300); changed(); } },
         { key: 'cylAFlask', fn: function () { pourIntoFlask('A'); } },
         { key: 'cylAWaste', fn: function () { emptyCylinder('A'); } }
     ]);
     line('B', [
-        { key: 'pourB1', fn: function () { pourIntoCylinder('B', 1); changed(); } },
-        { key: 'pourB05', fn: function () { pourIntoCylinder('B', 0.5); changed(); } },
+        { key: 'pourB1', fn: function () { pourIntoCylinder('B', 1); soundPour('keyPour', 0.4, state.cyl['B'] / LIM.cylB, 300); changed(); } },
+        { key: 'pourB05', fn: function () { pourIntoCylinder('B', 0.5); soundPour('keyPour', 0.3, state.cyl['B'] / LIM.cylB, 300); changed(); } },
         { key: 'cylBFlask', fn: function () { pourIntoFlask('B'); } },
         { key: 'cylBWaste', fn: function () { emptyCylinder('B'); } }
     ]);
