@@ -12,7 +12,8 @@ const SIMS = {
   titration: { first: 'table.results', task: /Find the concentration of FA 1/ },
   'food-tests': { first: 'table.results', task: /Test each one for starch/ },
   pendulum: { first: 'table.results', task: /Find g/ },
-  'rates-of-reaction': { first: 'table.results', task: /Find how the temperature changes the rate/ }
+  'rates-of-reaction': { first: 'table.results', task: /Find how the temperature changes the rate/ },
+  osmosis: { first: 'table.results', task: /same water potential as potato cells/ }
 };
 const page = (sim) => 'file://' + path.resolve(__dirname, '../../../dist/' + sim + '.html');
 let passed = 0, failed = 0;

@@ -77,6 +77,15 @@ module.exports = {
     thermometerLiquid: '#C8323E',                   // the red alcohol in a thermometer
     crossPaper:      '#FCFCF7',                     // the paper the flask stands on
     crossInk:        '#1B1B1B',                     // the cross drawn on it
+    // Osmosis
+    potatoFlesh:     '#F0DE9C',                     // a strip of potato
+    potatoFleshSide: '#D6BE6E',                     // its shaded underside
+    potatoCut:       '#F8EDC2',                     // its paler cut ends
+    potatoOutline:   '#8A7434',
+    wetShine:        'rgba(255, 255, 255, 0.85)',   // liquid on a wet surface: shine and drops
+    paperTowel:      '#F8F8F3',                     // a paper towel for blotting
+    paperTowelEdge:  '#DCDDD3',                     // its folded edge and embossed dots
+    paperTowelDamp:  'rgba(140, 160, 176, 0.32)',   // a damp patch on it
   },
 
   interface: {
