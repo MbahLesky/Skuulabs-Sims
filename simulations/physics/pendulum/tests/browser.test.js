@@ -30,7 +30,10 @@ async function where(page) {
       canvas: { x: r.left, y: r.top, w: r.width, h: r.height },
       lens: { x: L.lens.x + r.left, y: L.lens.y + r.top, w: L.lens.w, h: L.lens.h },
       watchBox: { x: L.watch.x + r.left, y: L.watch.y + r.top, w: L.watch.w, h: L.watch.h },
-      rule: { x: L.ruleBox.x + r.left, y: L.ruleBox.y + r.top, w: L.ruleBox.w, h: L.ruleBox.h }
+      rule: { x: L.ruleBox.x + r.left, y: L.ruleBox.y + r.top, w: L.ruleBox.w, h: L.ruleBox.h },
+      release: { x: L.release.x + r.left, y: L.release.y + r.top, w: L.release.w, h: L.release.h },
+      auto: { x: L.auto.x + r.left, y: L.auto.y + r.top, w: L.auto.w, h: L.auto.h },
+      counter: { x: L.counter.x + r.left, y: L.counter.y + r.top, w: L.counter.w, h: L.counter.h, inline: !!L.counter.inline }
     };
   });
 }
@@ -68,6 +71,10 @@ async function letGo(page, angle) {
   const len = Math.hypot(w.bob.x - w.pivot.x, w.bob.y - w.pivot.y);
   await drag(page, { x: w.bob.x, y: w.bob.y }, { x: w.pivot.x + Math.sin(angle) * len, y: w.pivot.y + Math.cos(angle) * len });
 }
+
+const middle = (b) => ({ x: b.x + b.w / 2, y: b.y + b.h / 2 });
+async function pressRelease(page) { const w = await where(page); await page.mouse.click(middle(w.release).x, middle(w.release).y); }
+async function pressAuto(page) { const w = await where(page); await page.mouse.click(middle(w.auto).x, middle(w.auto).y); }
 
 async function pressWatch(page) { const w = await where(page); await page.mouse.click(w.watch.x, w.watch.y); }
 
@@ -458,6 +465,114 @@ function boxesOverlap(a, b) {
     assert.deepStrictEqual(diff, []);
   });
 
+
+  // ---------- Release, the swing counter and Auto-start ----------
+
+  await test('Release lets the bob go from 8° at rest; pressed while it swings, it lets go from 8° again', null, async (page) => {
+    await pressRelease(page);
+    let s = await st(page);
+    assert.ok(s.swing && Math.abs(s.swing.theta0 - 8 * DEG) < 1e-6, 'let go from 8°: ' + JSON.stringify(s.swing));
+    assert.strictEqual(s.watch.running, false, 'Auto-start is off by default: the stopwatch did not start');
+    await letGo(page, 30 * DEG);   // a big swing by hand
+    s = await st(page);
+    assert.ok(Math.abs(s.swing.theta0) > 20 * DEG, 'the drag let go from a big angle');
+    await run(page, 0.3);
+    await pressRelease(page);
+    s = await st(page);
+    assert.ok(Math.abs(s.swing.theta0 - 8 * DEG) < 1e-6, 'Release caught it and let go from 8°');
+  });
+
+  await test('the counter counts the passes through the middle while the stopwatch runs, and starts from 0 each timing', null, async (page) => {
+    await pressRelease(page);
+    const T = await period(page);
+    await run(page, 3 * T);
+    assert.strictEqual((await st(page)).watch.passes, 0, 'nothing counted before the stopwatch starts');
+    await pressWatch(page);
+    await run(page, 5 * T);
+    let s = await st(page);
+    assert.strictEqual(s.watch.passes, 10, 'two passes an oscillation: ' + s.watch.passes);
+    // counted in small steps too (frame by frame)
+    for (let i = 0; i < 20; i++) await run(page, T / 10);
+    s = await st(page);
+    assert.strictEqual(s.watch.passes, 14, 'two more oscillations: ' + s.watch.passes);
+    await pressWatch(page);
+    await run(page, 2 * T);
+    assert.strictEqual((await st(page)).watch.passes, 14, 'the count stays when the stopwatch stops');
+    await pressWatch(page);
+    assert.strictEqual((await st(page)).watch.passes, 0, 'a new timing counts from 0');
+    await run(page, T / 2);
+    assert.strictEqual((await st(page)).watch.passes, 1);
+    await pressWatch(page);
+    // At rest: nothing to count
+    await page.mouse.click((await where(page)).bob.x, (await where(page)).bob.y);
+    await pressWatch(page);
+    await run(page, 3);
+    assert.strictEqual((await st(page)).watch.passes, 0, 'a bob at rest does not pass the middle');
+  });
+
+  await test('Auto-start: off, letting go leaves the stopwatch; on, Release and a drag both start it from 0; off again, they do not', null, async (page) => {
+    assert.strictEqual((await st(page)).autoStart, false);
+    await pressAuto(page);
+    let s = await st(page);
+    assert.strictEqual(s.autoStart, true, 'the toggle turned it on');
+    assert.ok(/Auto-start is on/.test(await page.locator('.message').textContent()), 'a message says what it does');
+    assert.strictEqual(s.watch.running, false, 'turning it on does not start the stopwatch');
+    // Release starts it, from zero, timing that swing
+    await pressRelease(page);
+    s = await st(page);
+    assert.ok(s.watch.running && s.watch.passes === 0, 'Release started the stopwatch');
+    assert.ok(Math.abs(s.watch.startAt - s.swing.t0) < 1e-9, 'it started as the bob went');
+    assert.ok(Math.abs(s.watch.T - s.swing.T) < 1e-9);
+    const T = await period(page);
+    await run(page, 10 * T);
+    await pressWatch(page);
+    s = await st(page);
+    assert.strictEqual(s.watch.running, false);
+    assert.strictEqual(s.rows[0].times.length, 1, 'the timing went into the table');
+    assert.ok(Math.abs(s.rows[0].times[0] - 10 * T) < 0.3, 'about 10 T: ' + s.rows[0].times[0]);
+    assert.ok(s.watch.passes >= 20 && s.watch.passes <= 21, 'about 20 passes: ' + s.watch.passes);
+    // A drag and let go starts it too
+    await letGo(page, 10 * DEG);
+    s = await st(page);
+    assert.ok(s.watch.running, 'letting go by hand started the stopwatch');
+    // Letting go again while it runs does not restart it
+    await run(page, 2);
+    await pressRelease(page);
+    s = await st(page);
+    assert.ok(s.watch.running && s.watch.startAt < s.swing.t0 - 1.9, 'the running stopwatch was not restarted');
+    await pressWatch(page);
+    // Off again
+    await pressAuto(page);
+    assert.strictEqual((await st(page)).autoStart, false);
+    await pressRelease(page);
+    assert.strictEqual((await st(page)).watch.running, false, 'off: Release leaves the stopwatch alone');
+  });
+
+  await test('Release and Auto-start with the keyboard controls; the reaction-time note is shown', null, async (page) => {
+    await page.locator('details.keys summary').click();
+    const auto = page.getByRole('button', { name: 'Auto-start: off' });
+    assert.strictEqual(await auto.getAttribute('aria-pressed'), 'false');
+    await auto.click();
+    const on = page.getByRole('button', { name: 'Auto-start: on' });
+    assert.strictEqual(await on.getAttribute('aria-pressed'), 'true');
+    await page.getByRole('button', { name: 'Release (8°)' }).click();
+    const s = await st(page);
+    assert.ok(s.swing && s.watch.running, 'the keyboard Release let go and Auto-start started the stopwatch');
+    const text = await page.locator('#controls, body').first().textContent();
+    assert.ok(/reaction time/.test(text), 'the note on reaction time');
+  });
+
+  await test('phone: Release and Auto-start by touch-sized presses; the counter runs along the bench', { width: 390, height: 844 }, async (page) => {
+    const w = await where(page);
+    assert.ok(w.release.h >= 36 && w.auto.h >= 36 && w.release.w >= 64, 'big enough for a finger');
+    assert.ok(w.counter.inline, 'the counter is on the front of the bench');
+    await pressAuto(page);
+    await pressRelease(page);
+    const s = await st(page);
+    assert.ok(s.swing && s.watch.running);
+    if (SHOTS) { await run(page, 4.3); await page.screenshot({ path: path.join(SHOTS, 'phone-auto-start.png') }); }
+  });
+
   for (const [name, vp] of [['desktop 1280×800', { width: 1280, height: 800 }], ['phone 390×844', { width: 390, height: 844 }], ['short landscape 900×480', { width: 900, height: 480 }]]) {
     await test('layout ' + name + ': the card, the magnifier and the stopwatch do not overlap, for every length', vp, async (page) => {
       for (const cm of [15, 30, 50, 80]) {
@@ -473,6 +588,19 @@ function boxesOverlap(a, b) {
       // Drop targets stay big enough for a finger: the stopwatch is at least 64 px wide
       const w = await where(page);
       assert.ok(w.watchBox.w >= 64);
+      // The counter, Release and Auto-start: on the canvas, clear of the card, the magnifier,
+      // the stopwatch, the rule and each other, at least 36 px tall
+      const c = await card(page).boundingBox();
+      const tools = { counter: w.counter, release: w.release, auto: w.auto };
+      for (const k in tools) {
+        const b = tools[k];
+        assert.ok(b.x >= w.canvas.x && b.y >= w.canvas.y && b.x + b.w <= w.canvas.x + w.canvas.w && b.y + b.h <= w.canvas.y + w.canvas.h, k + ' on the canvas');
+        assert.ok(!boxesOverlap(b, c), k + ' under the card');
+        assert.ok(!boxesOverlap(b, w.lens) && !boxesOverlap(b, w.watchBox) && !boxesOverlap(b, w.rule), k + ' over the bench things');
+        assert.ok(b.h >= 20, k + ' tall enough');
+      }
+      assert.ok(w.release.h >= 36 && w.auto.h >= 36, 'the buttons are at least 36 px tall');
+      assert.ok(!boxesOverlap(w.release, w.auto) && !boxesOverlap(w.counter, w.release) && !boxesOverlap(w.counter, w.auto), 'they do not overlap each other');
       if (SHOTS) await page.screenshot({ path: path.join(SHOTS, 'layout-' + vp.width + 'x' + vp.height + '.png') });
     });
   }

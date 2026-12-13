@@ -5,6 +5,8 @@
 //   - The bob, at rest: drag it straight up or down to pull the thread through the cork
 //     (a new length). Only a clearly vertical drag that starts on the bob does this: anything
 //     else pulls the bob aside, so letting it go never changes the length by mistake.
+//   - Release: lets the bob go from a small angle. Auto-start: a toggle; when on, letting the
+//     bob go (by hand or with Release) starts the stopwatch.
 //   - The stopwatch: press it to start or stop it. A press while it shows a time starts a
 //     new timing from zero (one press, not reset then start).
 // The panel's buttons do the same for the keyboard.
@@ -38,6 +40,8 @@ function hitTest(p, L) {
     var reach = Math.max(bob.r + HANDLE_PAD, 30);
     if (Math.hypot(p.x - bob.x, p.y - bob.y) <= reach) return 'bob';
     if (inside(p, L.watch.box, 10)) return 'watch';
+    if (inside(p, L.releaseBox, 4)) return 'release';
+    if (inside(p, L.autoBox, 4)) return 'auto';
     if (threadDistance(L, p, bob) <= THREAD_PAD) return 'thread';
     return null;
 }
@@ -57,6 +61,8 @@ function bindPointer(canvas) {
         if (canvas.setPointerCapture) canvas.setPointerCapture(e.pointerId);
         e.preventDefault();
         if (hit === 'watch') { pressWatch(); return; }
+        if (hit === 'release') { releaseBob(); return; }
+        if (hit === 'auto') { toggleAutoStart(); return; }
         // A swinging bob is caught where it is
         var caught = swinging();
         if (caught) stopBob();

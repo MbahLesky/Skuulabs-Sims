@@ -21,6 +21,8 @@ function restart() {
     press = null;
     graphHeld = null;
     watchPressedUntil = 0;
+    toolPressed = { what: null, until: 0 };
+    passFlashUntil = 0;
     if (api) {
         api.canvas.style.cursor = '';
         refresh();
@@ -50,7 +52,7 @@ window.SKUU_SIM = {
     _debug: {
         getState: function () { return copyOf(state); },
         step: function () { return copyOf(nextStep()); },
-        layout: function (w, h) { var L = sceneLayout(w, h); return { pivot: L.pivot, pxPerCm: L.pxPerCm, bobR: L.bobDrawR, watch: L.watch.box, lens: lensBox(L), ruleBox: L.ruleBox, benchY: L.benchY }; },
+        layout: function (w, h) { var L = sceneLayout(w, h); return { pivot: L.pivot, pxPerCm: L.pxPerCm, bobR: L.bobDrawR, watch: L.watch.box, counter: L.counterBox, release: L.releaseBox, auto: L.autoBox, lens: lensBox(L), ruleBox: L.ruleBox, benchY: L.benchY }; },
         bob: function (w, h) { return bobAt(sceneLayout(w, h), state.length, bobAngle()); },
         graphFrame: function () { var r = ui.graph.getBoundingClientRect(); var f = graphFrame(r.width, r.height); return { left: f.left, right: f.right, top: f.top, bottom: f.bottom, x: r.left, y: r.top, xMax: GRAPH.xMax, yMax: GRAPH.yMax }; },
         period: function () { return state.swing ? state.swing.T : null; },

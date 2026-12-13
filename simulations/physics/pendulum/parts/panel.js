@@ -44,6 +44,8 @@ function buildControls(container) {
 
     ui.hint = el('p', 'hint');
     container.appendChild(ui.hint);
+    ui.reactionNote = el('p', 'hint');
+    container.appendChild(ui.reactionNote);
     ui.lockedNote = el('p', 'hint');
     container.appendChild(ui.lockedNote);
 
@@ -109,8 +111,12 @@ function buildKeyboardControls(container) {
         b.setAttribute('data-deg', deg);
         return b;
     });
-    ui.stopBtn = button(box, stopBob);
-    ui.watchBtn = button(box, pressWatch);
+    row = btnRow(box);
+    ui.releaseBtn = button(row, releaseBob);
+    ui.stopBtn = button(row, stopBob);
+    row = btnRow(box);
+    ui.watchBtn = button(row, pressWatch);
+    ui.autoBtn = button(row, toggleAutoStart);
     ui.lineTitle = el('p', 'hint');
     box.appendChild(ui.lineTitle);
     row = btnRow(box);
@@ -186,6 +192,8 @@ function describeScene(t) {
     else parts.push(t('sceneRest'));
     var wt = watchTime();
     parts.push(state.watch.running ? t('sceneWatchRunning') : fill(t('sceneWatch'), { s: fmt(wt, 2) }));
+    if (state.watch.passes) parts.push(fill(t('scenePasses'), { n: state.watch.passes }));
+    if (state.autoStart) parts.push(t('sceneAuto'));
     return parts.join(' ');
 }
 var lastAnnounced = '';
@@ -214,6 +222,9 @@ function refresh() {
     ui.stopBtn.disabled = !swinging();
     var w = state.watch;
     setLabel(ui.watchBtn, t(w.running ? 'watchStop' : 'watchStart'), t('watchTip'));
+    setLabel(ui.releaseBtn, t('release') + ' (' + RELEASE_DEG + '°)', fill(t('releaseTip'), { deg: RELEASE_DEG }));
+    setLabel(ui.autoBtn, t(state.autoStart ? 'autoOnLabel' : 'autoOffLabel'), t('autoTip'));
+    ui.autoBtn.setAttribute('aria-pressed', state.autoStart ? 'true' : 'false');
     ui.lineTitle.textContent = t('lineTitle');
     ui.lineTitle.hidden = state.phase === 'readings';
     ui.lineBtns.forEach(function (b) {
@@ -223,6 +234,7 @@ function refresh() {
     });
 
     ui.hint.textContent = t('dragHint');
+    ui.reactionNote.textContent = t('reactionNote');
     ui.lockedNote.hidden = !settings.locked;
     ui.lockedNote.textContent = t('lockedNote');
     ui.message.textContent = messageText(t);
