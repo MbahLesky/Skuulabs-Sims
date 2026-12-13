@@ -71,8 +71,9 @@ function buildControls(container) {
     ui.flow.group.appendChild(ui.empty);
 
     ui.position = buildButtonGroup(container, [POS.bench, POS.balance, POS.cylinder], 'data-pos', place);
+    // How to work the bench: kept, in the shell's Instructions box, closed at first
     ui.hint = el('p', 'hint');
-    container.appendChild(ui.hint);
+    (api.instructions || container).appendChild(ui.hint);
 
     // Show calculation: a checkbox, and the box it reveals
     ui.lockedNote = el('p', 'hint');
