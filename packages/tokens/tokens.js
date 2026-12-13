@@ -72,6 +72,11 @@ module.exports = {
     stopwatchBody:   '#2F3A47',                     // the stopwatch case
     stopwatchBodySide: '#1C242E',
     stopwatchButton: '#C9D1DA',                     // its start/stop button
+    // Rates of reaction
+    sulfurCloud:     'rgba(242, 236, 200, 1)',      // the sulfur that forms: a pale yellow cloud (drawn see-through)
+    thermometerLiquid: '#C8323E',                   // the red alcohol in a thermometer
+    crossPaper:      '#FCFCF7',                     // the paper the flask stands on
+    crossInk:        '#1B1B1B',                     // the cross drawn on it
   },
 
   interface: {

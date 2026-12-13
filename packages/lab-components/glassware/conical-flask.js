@@ -11,6 +11,8 @@
  *   swirl     tilt of the surface while swirling, in radians (small: about ±0.15). Default 0.
  *   spot      optional { tint, strength 0..1 }: a patch of another colour where drops land,
  *             before it is mixed in (the "flash" near a titration's end point).
+ *   cloud     how cloudy the liquid is, 0 (clear) to 1 (no light through it): a precipitate
+ *             such as sulfur forming. Default 0.
  *
  * What it does:
  *   - draws the glass and the liquid inside the box it is given, standing on its bottom edge
@@ -124,6 +126,18 @@ window.SKUU_LAB = window.SKUU_LAB || {};
                 surfaceY: sy - Math.abs(tilt), bottomY: lay.bottom,
                 tint: props.tint, surfaceLine: false
             });
+            // A cloud of precipitate, through the whole liquid
+            if (props.cloud > 0) {
+                ctx.save();
+                ctx.beginPath();
+                outline(ctx, lay, lay.wall);
+                ctx.closePath();
+                ctx.clip();
+                ctx.globalAlpha = Math.min(1, props.cloud);
+                ctx.fillStyle = t.sulfurCloud;
+                ctx.fillRect(lay.cx - lay.bodyW, sy - Math.abs(tilt) - 2, lay.bodyW * 2, lay.bottom - sy + Math.abs(tilt) + 4);
+                ctx.restore();
+            }
             // The patch of colour where the drops land, fading into the rest
             if (props.spot && props.spot.tint && props.spot.strength > 0) {
                 var rx = halfW * (0.25 + 0.45 * props.spot.strength);
@@ -175,14 +189,15 @@ window.SKUU_LAB = window.SKUU_LAB || {};
     window.SKUU_LAB.conicalFlask = {
         title: 'Conical flask',
         category: 'glassware',
-        description: '250 cm³ conical flask. Inputs: volume, tint, swirl, spot. surfaceY(volume) from layout().',
+        description: '250 cm³ conical flask. Inputs: volume, tint, swirl, spot, cloud. surfaceY(volume) from layout().',
         layout: layout,
         draw: draw,
         specimens: [
             { label: 'Empty', props: { volume: 0 } },
             { label: '25 cm³, pink', props: { volume: 25, tint: 'rgba(226, 64, 150, 0.55)' } },
             { label: '50 cm³, swirling', props: { volume: 50, swirl: 0.15, tint: 'rgba(240, 190, 30, 0.55)' } },
-            { label: 'Drop landing (flash)', props: { volume: 45, tint: 'rgba(226, 64, 150, 0.55)', spot: { tint: 'rgba(255, 255, 255, 0.9)', strength: 0.8 } } }
+            { label: 'Drop landing (flash)', props: { volume: 45, tint: 'rgba(226, 64, 150, 0.55)', spot: { tint: 'rgba(255, 255, 255, 0.9)', strength: 0.8 } } },
+            { label: '55 cm³, sulfur clouding it', props: { volume: 55, cloud: 0.6 } }
         ]
     };
 })();
