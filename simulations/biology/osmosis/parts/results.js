@@ -167,7 +167,7 @@ function showResults(t) {
             var match = model.matchReading(stg ? r.m1 : r.m0, rs, stg);
             item.appendChild(el('p', 'hint', fill(t('mistake_' + m), {
                 typed: fmt(stg ? r.m1 : r.m0, 2), read: last ? fmt(last.v, 2) : '–',
-                soak: Math.round((match || last || { soak: 0 }).soak), need: LIM.soak
+                soak: Math.floor((match || last || { soak: 0 }).soak + 1e-9), need: LIM.soak
             })));
         });
         var again = button(item, function () { repeatRow(k); });

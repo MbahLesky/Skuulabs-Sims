@@ -22,6 +22,9 @@ function restart() {
     carry = null;
     waitAnim = null;
     dropAnim = null;
+    pressAnim = null;
+    liveAt = null;
+    liveMinute = 0;
     if (api) {
         api.canvas.style.cursor = '';
         refresh();
@@ -54,6 +57,7 @@ window.SKUU_SIM = {
         step: function () { return copyOf(nextStep()); },
         potato: function () { return { seed: potato.seed, ceq: potato.ceq }; },
         reading: function (id) { return stripReading(state.strips[id]); },
+        watch: function () { var now = clock(); return { seconds: watchSeconds(now), running: soaking(), loop: running }; },
         layout: function (w, h) {
             var L = sceneLayout(w, h);
             var out = { wide: L.wide, benchY: L.benchY, shelfY: L.shelfY, card: L.card, zones: dropZones(L) };

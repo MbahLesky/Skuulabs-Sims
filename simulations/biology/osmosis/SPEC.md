@@ -35,8 +35,10 @@ All by hand on the bench (each also has a button in the closed "Keyboard control
   is weighed: the balance shows 0.01 g) and into a tube. Out of a tube the same way. Used
   strips go in the waste beaker. The tile gets more strips when it runs out.
 - Type each mass in the table (the sim never types it). The percentage change is worked out.
-- Time passes only with the Wait buttons (5, 10, 30 min). The stopwatch starts when the first
-  strip goes into a solution and shows the time since.
+- The stopwatch starts by itself when the first strip goes into a solution and runs in real
+  time while any strip is in a solution; the strips soak as it runs. The Wait buttons (5, 10,
+  30 min) jump ahead, with the stopwatch counting on quickly. It stops when no strip is left in
+  a solution. Pressing it says how it works.
 - Refused, with the reason: two strips on the balance or in a tube, a used strip back on the
   tile, a third strip on the towel, a strip moved from one solution to another.
 

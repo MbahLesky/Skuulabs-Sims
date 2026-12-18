@@ -151,14 +151,19 @@ function moveFrom(place, to) {
 // ---------- Time ----------
 
 // Let min minutes pass: the strips in the solutions gain or lose water
-function wait(min) {
-    var from = state.time;
+// min minutes go by (a Wait, or real time while the stopwatch runs)
+function passTime(min) {
     state.time += min;
     state.strips.forEach(function (s) {
         if (s.at !== 'tube') return;
         s.f = model.soakStep(s.f, model.equilibrium(CONCS[s.tube], potato.ceq, s.dev), min);
         s.soak += min;
     });
+}
+
+function wait(min) {
+    var from = state.time;
+    passTime(min);
     waitAnim = { from: from, to: state.time, start: clock(), until: clock() + 900 };
     soundWait();
     say(state.strips.some(function (s) { return s.at === 'tube'; }) ? 'waited' : 'waitedEmpty', { m: min });

@@ -337,6 +337,57 @@ async function shotPanel(page, name, selector) {
     assert.ok(/never go from a gain to a loss/.test(await reviewText(p)));
   });
 
+  await test(browser, 'stopwatch: still before any strip goes in, then runs in real time; Wait jumps ahead; it stops when no strip is left in a solution', DESK, async (p) => {
+    const watch = () => p.evaluate(() => window.SKUU_SIM._debug.watch());
+    const w = await where(p);
+    const face = { x: w.watch.x + w.watch.w / 2, y: w.watch.y + w.watch.h * 0.6 };
+    // Before: it reads 0 and does not run; pressing it says it starts by itself
+    await p.waitForTimeout(600);
+    assert.strictEqual((await watch()).seconds, 0);
+    assert.strictEqual((await watch()).running, false);
+    await p.mouse.click(face.x, face.y);
+    assert.match(await message(p), /starts by itself/);
+    assert.match(await p.locator('#controls').textContent(), /stopwatch has not started/);
+    // The first strip goes in: it runs on its own, second by second, with no Wait pressed
+    await before(p, 0);
+    const a = await watch();
+    assert.ok(a.running && a.loop, 'the stopwatch runs once a strip is in');
+    await p.waitForTimeout(1500);
+    const b = await watch();
+    assert.ok(b.seconds - a.seconds > 1.2 && b.seconds - a.seconds < 3, 'it counts real seconds: ' + a.seconds + ' then ' + b.seconds);
+    const soaked = (await st(p)).strips.find((s) => s.at === 'tube').soak;
+    assert.ok(soaked > 0 && soaked < 1, 'the strip soaks while the stopwatch runs: ' + soaked);
+    // Pressing it while it runs says how to jump ahead
+    await p.mouse.click(face.x, face.y);
+    assert.match(await message(p), /stopwatch is running/);
+    // Wait jumps 5 minutes ahead and the watch counts on from there
+    await waitBtn(p, 5);
+    await p.waitForTimeout(1200);
+    const c = await watch();
+    assert.ok(c.seconds > 5 * 60 && c.seconds < 5 * 60 + 10, 'after Wait 5 min: ' + c.seconds);
+    assert.match(await p.locator('#controls').textContent(), /5 min on the stopwatch/);
+    // Its face shows it running: the screen changes between two frames a second apart
+    const shot1 = await p.screenshot({ clip: { x: w.watch.x, y: w.watch.y, width: w.watch.w, height: w.watch.h } });
+    await p.waitForTimeout(1100);
+    const shot2 = await p.screenshot({ clip: { x: w.watch.x, y: w.watch.y, width: w.watch.w, height: w.watch.h } });
+    assert.ok(!shot1.equals(shot2), 'the stopwatch face changes as it runs');
+    await shot(p, 'desk-stopwatch-running');
+    // The strip comes out: nothing is soaking, the stopwatch stops
+    await waitBtn(p, 30);
+    await p.waitForTimeout(1000);   // let the count on finish
+    await after(p, 0);
+    await p.waitForTimeout(400);
+    const d = await watch();
+    await p.waitForTimeout(1000);
+    const e = await watch();
+    assert.strictEqual(d.running, false);
+    assert.strictEqual(e.seconds, d.seconds, 'stopped: the reading stays');
+    assert.strictEqual(e.loop, false, 'no frames are drawn while nothing moves');
+    // Restore defaults: back to 0, not running
+    await p.locator('#restore').click();
+    assert.strictEqual((await watch()).seconds, 0);
+  });
+
   await test(browser, 'by hand: refused with a reason: a busy balance, a busy tube, a used strip on the tile, a full towel, another solution', DESK, async (p) => {
     await move(p, 'tile', 'balance');
     await move(p, 'tile', 'balance');
