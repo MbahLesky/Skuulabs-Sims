@@ -76,7 +76,7 @@
   // The one shape a closed card shows, so the page stays short
   var PREVIEW = { name: 'Square', w: 160, h: 160 };
   var PAD = 8;                               // space between the canvas edge and the box
-  var CATEGORY_ORDER = ['glassware', 'fittings', 'materials', 'measurement', 'computing', 'interaction'];
+  var CATEGORY_ORDER = ['glassware', 'fittings', 'materials', 'measurement', 'computing', 'maths', 'interaction'];
 
   // Canvases only get painted once they are visible: a closed card paints just its preview.
   // Each card keeps its own list, so opening it paints its canvases then, not at page load.
