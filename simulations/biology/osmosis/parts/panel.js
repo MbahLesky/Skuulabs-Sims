@@ -189,7 +189,7 @@ function nextStep() {
     }
     var soaking = open.every(function (i) { return rowStrip(i).at === 'tube'; });
     var least = Math.min.apply(null, open.map(function (i) { return rowStrip(i).soak; }));
-    if (soaking && least < LIM.soak) return { step: 'soak', left: LIM.soak - least };
+    if (soaking && least < LIM.soak) return { step: 'soak', left: Math.ceil(LIM.soak - least - 1e-9) };
     for (var j = 0; j < open.length; j++) {
         k = open[j];
         var s = rowStrip(k);
@@ -256,7 +256,7 @@ function describeScene(t) {
     parts.push(bal ? fill(t(bal.wet > 0.005 ? 'sceneBalanceWet' : 'sceneBalance'), { m: fmt(stripReading(bal), 2) }) : t('sceneBalanceEmpty'));
     var inTubes = CONCS.map(function (c, k) {
         var s = strip(state.tubes[k]);
-        return s ? fill(t('sceneTube'), { c: fmt(c, 1), m: Math.round(s.soak) }) : null;
+        return s ? fill(t('sceneTube'), { c: fmt(c, 1), m: Math.floor(s.soak + 1e-9) }) : null;
     }).filter(Boolean);
     parts.push(inTubes.length ? fill(t('sceneTubes'), { list: inTubes.join('; ') }) : t('sceneTubesEmpty'));
     if (state.timerFrom !== null) parts.push(fill(t('sceneWatch'), { m: Math.round(state.time - state.timerFrom) }));
@@ -271,7 +271,7 @@ function refresh() {
     ui.task.textContent = fill(t('task'), { soak: LIM.soak });
     showStepCard(t);
 
-    var since = state.timerFrom === null ? null : Math.round(state.time - state.timerFrom);
+    var since = state.timerFrom === null ? null : Math.floor(state.time - state.timerFrom + 1e-9);
     ui.timeTitle.textContent = since === null ? t('timeTitleIdle') : fill(t('timeTitle'), { m: since });
     ui.waitBtns.forEach(function (b) {
         var m = Number(b.getAttribute('data-wait'));

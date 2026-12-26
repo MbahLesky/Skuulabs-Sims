@@ -2,8 +2,8 @@
 //   - A strip: pick it up from the tile (the top one), the paper towel, the balance or a tube,
 //     and put it down anywhere in the tall column over the tile, the towel (it is blotted),
 //     the balance (it is weighed), a tube of sucrose solution, or the waste beaker.
-//   - The stopwatch: it runs by itself from the moment the first strip goes in; pressing it
-//     says how to let time pass (the Wait buttons in the panel).
+//   - The stopwatch: it starts by itself when the first strip goes in and runs while strips
+//     soak; pressing it says how to jump ahead (the Wait buttons in the panel).
 // Every drop target is a tall column over the thing, so it is easy to hit with a finger.
 // The panel's buttons do the same for the keyboard.
 // Part of the Osmosis sim (see parts/state.js).
@@ -48,7 +48,7 @@ function bindPointer(canvas) {
         if (hit === null) return;
         if (canvas.setPointerCapture) canvas.setPointerCapture(e.pointerId);
         e.preventDefault();
-        if (hit === 'watch') { soundWatchPress(); say(state.timerFrom === null ? 'watchIdle' : 'waitHow'); return; }
+        if (hit === 'watch') { soundWatchPress(); pressAnim = { until: clock() + 160 }; startLoop(); say(state.timerFrom === null ? 'watchIdle' : 'waitHow'); return; }
         var s = strip(hit), b = stripBox(L, s);
         // Held by where it was picked up; a strip from a tube is held by its middle
         var lyingH = L.stripTh * 1.15, upright = s.at === 'tube';

@@ -162,7 +162,7 @@ function draw(ctx, w, h) {
 
     drawBench(ctx, L);
     drawRack(ctx, L);
-    lab.stopwatch.draw(ctx, L.watchBox, { time: watchSeconds(now), running: state.timerFrom !== null && !!waitAnim && now < waitAnim.until, t: now });
+    lab.stopwatch.draw(ctx, L.watchBox, { time: watchSeconds(now), running: soaking() || (!!waitAnim && now < waitAnim.until), pressed: !!pressAnim && now < pressAnim.until, t: now });
     drawTile(ctx, L);
     drawTowel(ctx, L);
     drawBalance(ctx, L);
