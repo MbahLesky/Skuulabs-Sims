@@ -1,6 +1,6 @@
 // Single source of truth for the look and feel of every sim.
 // Change a value here, rebuild, and every sim updates.
-// Interface colours are PROVISIONAL until the Skuulabs brand palette is ready.
+// Interface colours follow the Skuulabs brand kit: palette 4, Lab blue (chosen Dec 2026).
 
 module.exports = {
   apparatus: {
@@ -139,7 +139,7 @@ module.exports = {
     surface:    '#FFFFFF',
     background: '#F4F6F8',
     border:     '#D5DCE3',
-    accent:     '#0F766E',
+    accent:     '#2B4A8B',                      // Skuulabs Lab blue (brand primary)
     good:       '#15803D',                      // a right answer
     bad:        '#B91C1C',                      // a wrong answer
     onAccent:   '#FFFFFF',
